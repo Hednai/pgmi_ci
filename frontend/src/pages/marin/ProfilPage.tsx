@@ -17,6 +17,7 @@ import { InputField, SelectField } from "../../components/atoms/Field.js";
 import { Alerte, Spinner } from "../../components/atoms/Feedback.js";
 import { PhotoProfil } from "../../components/molecules/PhotoProfil.js";
 import { dateCourte, initiales, telephone } from "../../lib/format.js";
+import { urlPublique } from "../../lib/fichiers.js";
 import { useQrCode } from "../../hooks/useQrCode.js";
 import type { CarteVerifiable, Marin } from "../../types/api.js";
 
@@ -156,7 +157,7 @@ export function ProfilPage() {
             compare au porteur lors d'un contrôle. */}
         {marin.photoUrl ? (
           <img
-            src={marin.photoUrl}
+            src={urlPublique(marin.photoUrl)}
             alt={t.profil.photoAlternative}
             className="mx-auto h-20 w-20 rounded-full border-2 border-white/30 object-cover"
           />

@@ -8,6 +8,7 @@
 import { useRef, useState } from "react";
 import { t } from "../../i18n/index.js";
 import { api, lireFichier, ErreurApi } from "../../lib/apiClient.js";
+import { urlPublique } from "../../lib/fichiers.js";
 import { Button } from "../atoms/Button.js";
 import { Alerte } from "../atoms/Feedback.js";
 import { Icone } from "../atoms/Icone.js";
@@ -69,7 +70,7 @@ export function PhotoProfil({ marin, surChangement }: ProprietesPhotoProfil) {
       <div className="flex items-center gap-4">
         {marin.photoUrl ? (
           <img
-            src={marin.photoUrl}
+            src={urlPublique(marin.photoUrl)}
             alt={t.profil.photoAlternative}
             className="h-20 w-20 shrink-0 rounded-xl border border-bordure object-cover"
           />
