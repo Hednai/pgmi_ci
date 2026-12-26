@@ -24,6 +24,26 @@ const BASE = import.meta.env.VITE_API_URL ?? "";
 // l'onglet ouvert ait chargé le contenu ; au-delà l'objet est libéré.
 const DELAI_REVOCATION_MS = 60 * 1000;
 
+// Adresse absolue d'une pièce publique, photo de profil comprise.
+//
+// photoUrl est enregistré en base sous la forme /uploads/public/... : une
+// adresse relative, qui vise le domaine du frontend. En production le
+// frontend est servi par Vercel et l'API par Render, la balise <img>
+// demandait donc la photo à Vercel, qui renvoyait la page de l'application au
+// lieu d'une image. D'où l'icône brisée, sur le profil comme ailleurs.
+//
+// Aucun jeton n'est joint : l'espace public est servi sans authentification,
+// c'est ce qui permet à la page publique de vérification de l'afficher.
+export const urlPublique = (cheminFichier: string | null | undefined): string | undefined => {
+  if (!cheminFichier) return undefined;
+
+  // Une adresse déjà absolue est renvoyée telle quelle : le support de
+  // stockage peut un jour livrer directement ses propres URL.
+  if (/^https?:\/\//i.test(cheminFichier)) return cheminFichier;
+
+  return `${BASE}${cheminFichier}`;
+};
+
 // Récupérer une pièce et la transformer en URL utilisable par le navigateur.
 // L'appelant est responsable de ce qu'il en fait : affichage ou enregistrement.
 const telechargerBlob = async (cheminFichier: string): Promise<string> => {

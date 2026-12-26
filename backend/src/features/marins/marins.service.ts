@@ -24,6 +24,7 @@ import {
 import { lirePagination, construireReponse } from "../../utils/pagination.js";
 import { filtrePortee } from "../../domain/permissions.js";
 import { storage } from "../../services/storage/storage.service.js";
+import { STOCKAGE } from "../../config/constants.js";
 import {
   planifierSuppression,
   supprimerMaintenant,
@@ -182,7 +183,10 @@ export const majPhotoProfil = async (
 
   // La photo est lisible par la page publique de vérification : elle est
   // donc stockée dans l'espace public, à l'inverse des certificats.
-  const stocke = await storage.enregistrer(`public/marins/${marinId}`, fichier);
+  const stocke = await storage.enregistrer(
+    `${STOCKAGE.PREFIXE_PUBLIC}marins/${marinId}`,
+    fichier,
+  );
 
   let actualise;
   try {
