@@ -5,12 +5,13 @@
 import type { Request, Response } from "express";
 import { asyncHandler } from "../../utils/asyncHandler.js";
 import { UnauthorizedError } from "../../utils/errors.js";
-import { SUBMITTED_BY_ROLE } from "../../domain/status.js";
+import { SUBMITTED_BY_ROLE, PAYMENT_STATUS } from "../../domain/status.js";
 import { reglerDemande, listerMoyensDePaiement } from "../../services/payment/payment.service.js";
 import {
   soumettreDemande,
   soumettreDemandePourEleve,
   confirmerPaiementDemande,
+  confirmerEncaissementGuichet,
   assignerDemande,
   prendreEnInstruction,
   demanderComplement,
@@ -55,8 +56,13 @@ export const payer = asyncHandler(async (req: Request, res: Response) => {
     telephonePayeur: req.body.telephonePayeur,
   });
 
-  // Le paiement confirmé fait avancer le workflow de la demande
-  const demande = await confirmerPaiementDemande(requestId);
+  // Un paiement confirmé, Mobile Money, fait avancer la demande. Le règlement
+  // en espèces reste en attente : il n'avance qu'une fois l'encaissement
+  // confirmé par un agent au guichet.
+  const demande =
+    paiement.status === PAYMENT_STATUS.PAID
+      ? await confirmerPaiementDemande(requestId)
+      : await obtenirDemande(requestId);
 
   res.status(200).json({ success: true, data: { paiement, demande } });
 });
@@ -149,12 +155,12 @@ export const encaisser = asyncHandler(async (req: Request, res: Response) => {
   const requestId = String(req.params.id);
   const acteur = acteurCourant(req);
 
-  const { paiement } = await reglerDemande({
+  // L'agent confirme la remise des espèces au comptoir : le règlement en
+  // attente passe à payé, puis la demande entre en instruction.
+  const { paiement, demande } = await confirmerEncaissementGuichet(
     requestId,
-    canal: "CASH",
-    agentId: acteur.id,
-  });
+    acteur.id,
+  );
 
-  const demande = await confirmerPaiementDemande(requestId);
   res.status(200).json({ success: true, data: { paiement, demande } });
 });

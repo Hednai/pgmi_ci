@@ -144,6 +144,10 @@ export function PaiementPage() {
   }
 
   if (succes) {
+    // Le règlement au guichet n'encaisse rien : la demande reste en attente
+    // jusqu'à ce qu'un agent confirme la remise des espèces. Le message le dit,
+    // au lieu d'annoncer un paiement qui n'a pas eu lieu.
+    const regleAuGuichet = selection === CANAL_GUICHET;
     return (
       <Card className="space-y-4 text-center">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-succes-soft text-succes">
@@ -151,8 +155,12 @@ export function PaiementPage() {
         </div>
 
         <div>
-          <p className="font-titre text-base font-semibold text-navy">{t.paiement.succes}</p>
-          <p className="mt-1 text-sm text-ardoise">{t.paiement.succesDetail}</p>
+          <p className="font-titre text-base font-semibold text-navy">
+            {regleAuGuichet ? t.paiement.guichetEnregistre : t.paiement.succes}
+          </p>
+          <p className="mt-1 text-sm text-ardoise">
+            {regleAuGuichet ? t.paiement.guichetEnregistreDetail : t.paiement.succesDetail}
+          </p>
         </div>
 
         <Button
@@ -266,9 +274,11 @@ export function PaiementPage() {
 
         {erreur && <Alerte ton="erreur">{erreur}</Alerte>}
 
-        {/* En bac à sable, le paiement est confirmé sans opérateur réel :
-            l'information évite toute confusion pendant les démonstrations. */}
-        {moyens.modeBacASable && <Alerte ton="info">{t.paiement.modeBacASable}</Alerte>}
+        {/* Bandeau du mode bac à sable, réservé au paiement par passerelle :
+            un règlement en espèces au guichet ne passe par aucune passerelle. */}
+        {moyens.modeBacASable && !guichetSelectionne && (
+          <Alerte ton="info">{t.paiement.modeBacASable}</Alerte>
+        )}
 
         <Button
           pleineLargeur
@@ -279,7 +289,7 @@ export function PaiementPage() {
           className="shadow-lg shadow-orange-ci/25"
         >
           {guichetSelectionne
-            ? t.commun.confirmer
+            ? t.paiement.enregistrerGuichet
             : `${t.paiement.payer} ${montant(demande.feeAmount, demande.currency)}`}
         </Button>
 

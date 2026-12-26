@@ -108,7 +108,11 @@ export function ReglementPrestation({
         <option value={CHOIX_GUICHET}>{t.paiement.guichet}</option>
       </SelectField>
 
-      {moyens.modeBacASable && <Alerte ton="info">{t.paiement.modeBacASable}</Alerte>}
+      {/* Bandeau du mode bac à sable, réservé au paiement par passerelle :
+          un règlement en espèces au guichet ne passe par aucune passerelle. */}
+      {moyens.modeBacASable && choix !== CHOIX_GUICHET && (
+        <Alerte ton="info">{t.paiement.modeBacASable}</Alerte>
+      )}
 
       {erreur && <Alerte ton="erreur">{erreur}</Alerte>}
 
