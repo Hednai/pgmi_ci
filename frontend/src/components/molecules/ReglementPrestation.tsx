@@ -17,17 +17,11 @@ import { Button } from "../atoms/Button.js";
 import { SelectField } from "../atoms/Field.js";
 import { Alerte } from "../atoms/Feedback.js";
 import { montant as formaterMontant } from "../../lib/format.js";
-
-// Moyens de paiement servis par l'API, partagés avec l'écran des demandes.
-interface MoyensPaiement {
-  canaux: string[];
-  operateurs: string[];
-  modeBacASable: boolean;
-  guichet: string;
-}
+// Canaux de règlement du serveur, source unique de tous les écrans de paiement
+import { CANAL_PAIEMENT, type MoyensPaiement } from "../../lib/paiement.js";
 
 // Valeur du choix « au guichet », distincte d'un code opérateur.
-const CHOIX_GUICHET = "CASH";
+const CHOIX_GUICHET = CANAL_PAIEMENT.CASH;
 
 interface ProprietesReglement {
   // Route de règlement de la prestation, par exemple
@@ -70,7 +64,7 @@ export function ReglementPrestation({
     setEnvoi(true);
     try {
       await api.post(chemin, {
-        canal: choix === CHOIX_GUICHET ? "CASH" : "MOBILE_MONEY",
+        canal: choix === CHOIX_GUICHET ? CANAL_PAIEMENT.CASH : CANAL_PAIEMENT.MOBILE_MONEY,
         operateur: choix === CHOIX_GUICHET ? undefined : choix,
       });
       await surReglement();
