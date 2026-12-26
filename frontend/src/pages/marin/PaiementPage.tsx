@@ -19,16 +19,12 @@ import { Alerte, ChargementPage } from "../../components/atoms/Feedback.js";
 import { EnteteEcran } from "../../components/layouts/EnteteEcran.js";
 import { montant, telephone as formaterTelephone } from "../../lib/format.js";
 import type { Demande } from "../../types/api.js";
+// Canaux de règlement du serveur, source unique de tous les écrans de paiement
+import { CANAL_PAIEMENT, type MoyensPaiement } from "../../lib/paiement.js";
 
-interface MoyensPaiement {
-  canaux: string[];
-  operateurs: string[];
-  modeBacASable: boolean;
-  guichet: string;
-}
-
-// Code interne désignant le règlement en espèces à l'antenne.
-const CANAL_GUICHET = "GUICHET";
+// Règlement en espèces à l'antenne. La valeur est celle attendue par le
+// serveur : l'écran ne traduit plus un code interne en code d'API.
+const CANAL_GUICHET = CANAL_PAIEMENT.CASH;
 
 // Couleur de la pastille de chaque opérateur, reprise de leur identité.
 const COULEURS_OPERATEUR: Record<string, string> = {
@@ -131,7 +127,7 @@ export function PaiementPage() {
     setEnvoi(true);
     try {
       await api.post(`/api/demandes/me/${id}/paiement`, {
-        canal: selection === CANAL_GUICHET ? "ESPECES" : "MOBILE_MONEY",
+        canal: selection === CANAL_GUICHET ? CANAL_PAIEMENT.CASH : CANAL_PAIEMENT.MOBILE_MONEY,
         operateur: selection === CANAL_GUICHET ? undefined : selection,
         telephonePayeur: selection === CANAL_GUICHET ? undefined : numero || undefined,
       });
@@ -259,7 +255,14 @@ export function PaiementPage() {
           </Card>
         )}
 
-        {guichetSelectionne && <Alerte ton="info" titre={t.paiement.guichet}>{moyens.guichet}</Alerte>}
+        {/* Consigne de règlement au guichet. Le champ moyens.guichet porte
+            le code du canal servi par l'API, pas une phrase : il ne doit pas
+            être affiché au marin. */}
+        {guichetSelectionne && (
+          <Alerte ton="info" titre={t.paiement.guichet}>
+            {t.paiement.guichetDetail}
+          </Alerte>
+        )}
 
         {erreur && <Alerte ton="erreur">{erreur}</Alerte>}
 
