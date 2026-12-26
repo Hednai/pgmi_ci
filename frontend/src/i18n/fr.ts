@@ -366,6 +366,10 @@ export const fr = {
       "Présentez la référence de votre demande à l'antenne DGAM la plus proche.",
     succes: "Paiement confirmé",
     succesDetail: "Votre demande entre en instruction.",
+    guichetEnregistre: "Demande enregistrée",
+    guichetEnregistreDetail:
+      "Présentez-vous à l'antenne DGAM avec votre référence pour régler. Votre demande sera instruite après encaissement.",
+    enregistrerGuichet: "Enregistrer, à régler au guichet",
     etapeSur: "Étape 3 sur 4, paiement des frais",
     fraisPour: "Frais de dossier",
     choisirMode: "Choisir le mode de paiement",

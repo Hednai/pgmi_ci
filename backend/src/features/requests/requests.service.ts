@@ -14,8 +14,10 @@ import {
   REQUEST_TYPE,
   SUBMITTED_BY_ROLE,
   PAYMENT_STATUS,
+  PAYMENT_CHANNEL,
   REQUEST_TRANSITIONS,
 } from "../../domain/status.js";
+import { reglerDemande } from "../../services/payment/payment.service.js";
 import type { RequestStatus, SubmittedByRole } from "../../domain/status.js";
 import { ARSTM_ROLES, DGAM_DECISION_ROLES } from "../../domain/roles.js";
 import type { AgentRole } from "../../domain/roles.js";
@@ -310,6 +312,59 @@ export const confirmerPaiementDemande = async (requestId: string) => {
     metadata: { motif: "Paiement confirmé" },
     messageMarin: `PGMI : paiement reçu pour la demande ${demande.reference}. Instruction en cours.`,
   });
+};
+
+// Confirmer l'encaissement d'un règlement en espèces au guichet.
+//
+// Le marin qui choisit « espèces au guichet » n'encaisse rien à l'écran : un
+// paiement en attente est enregistré. L'agent qui reçoit les espèces au
+// comptoir le confirme, il passe alors à payé et la demande entre en
+// instruction. Si aucun règlement en attente n'existe, parce que le marin
+// vient payer sans l'avoir déclaré, il est créé puis confirmé dans la foulée.
+export const confirmerEncaissementGuichet = async (
+  requestId: string,
+  agentId: string,
+) => {
+  const demande = await prisma.renewalRequest.findUnique({
+    where: { id: requestId },
+    include: { payments: true },
+  });
+  if (!demande) throw new NotFoundError("Demande introuvable.");
+
+  const dejaPaye = demande.payments.some(
+    (paiement) => paiement.status === PAYMENT_STATUS.PAID,
+  );
+  if (dejaPaye) {
+    throw new BusinessRuleError("Les frais de cette demande sont déjà réglés.", "R8");
+  }
+
+  // Règlement en espèces déjà déclaré par le marin, encore en attente.
+  const enAttente = demande.payments.find(
+    (paiement) =>
+      paiement.channel === PAYMENT_CHANNEL.CASH &&
+      paiement.status === PAYMENT_STATUS.PENDING,
+  );
+
+  const paiementId = enAttente
+    ? enAttente.id
+    : (await reglerDemande({ requestId, canal: PAYMENT_CHANNEL.CASH, agentId })).paiement.id;
+
+  const paiement = await prisma.payment.update({
+    where: { id: paiementId },
+    data: { status: PAYMENT_STATUS.PAID, paidAt: new Date() },
+  });
+
+  await logAction({
+    actorType: "AGENT",
+    actorId: agentId,
+    action: AUDIT_ACTION.PAYMENT_CONFIRMED,
+    targetType: "Payment",
+    targetId: paiement.id,
+    metadata: { reference: demande.reference, canal: PAYMENT_CHANNEL.CASH, guichet: true },
+  });
+
+  const demandeAJour = await confirmerPaiementDemande(requestId);
+  return { paiement, demande: demandeAJour };
 };
 
 // ---- Instruction ----

@@ -40,24 +40,25 @@ export const sandboxMobileMoneyProvider: PaymentProvider = {
   },
 };
 
-// Paiement en espèces au guichet : l'agent saisit l'encaissement, le
-// paiement est donc confirmé à l'initiation.
+// Paiement en espèces au guichet. L'initiation n'encaisse rien : elle
+// enregistre l'intention du marin de régler au comptoir. Le paiement reste
+// en attente jusqu'à ce qu'un agent confirme la remise des espèces.
 export const cashDeskProvider: PaymentProvider = {
   code: "CASH_DESK",
   canal: PAYMENT_CHANNEL.CASH,
 
   async initier(demande: DemandePaiement): Promise<ResultatPaiement> {
     const referenceExterne = genererReferencePaiement();
-    logger.info({ reference: demande.reference }, "Encaissement au guichet enregistré");
+    logger.info({ reference: demande.reference }, "Règlement au guichet en attente");
     return {
       succes: true,
       referenceExterne,
-      statut: "PAID",
-      message: "Encaissement au guichet enregistré.",
+      statut: "PENDING",
+      message: "Règlement au guichet en attente.",
     };
   },
 
   async verifier(referenceExterne: string): Promise<ResultatPaiement> {
-    return { succes: true, referenceExterne, statut: "PAID" };
+    return { succes: true, referenceExterne, statut: "PENDING" };
   },
 };
