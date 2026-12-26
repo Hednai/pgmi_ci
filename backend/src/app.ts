@@ -49,6 +49,12 @@ const app = express();
 app.set("trust proxy", 1);
 
 // ---- Sécurité ----
+// La photo du marin est servie par une redirection vers une URL signée du
+// stockage distant. La page de vérification, servie par ce serveur, ne peut
+// afficher cette image que si le domaine du stockage est autorisé dans
+// img-src : sinon le navigateur bloque la redirection cross-origin.
+const origineStockage = env.SUPABASE_URL ? new URL(env.SUPABASE_URL).origin : null;
+
 app.use(
   helmet({
     // La page de vérification est servie par ce même serveur et charge la
@@ -62,7 +68,7 @@ app.use(
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
-        imgSrc: ["'self'", "data:"],
+        imgSrc: origineStockage ? ["'self'", "data:", origineStockage] : ["'self'", "data:"],
         scriptSrc: ["'self'"],
         styleSrc: ["'self'", "'unsafe-inline'"],
         connectSrc: ["'self'"],
