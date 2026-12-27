@@ -84,6 +84,11 @@ function LigneCertificat({ ligne }: { ligne: LignePrerequis }) {
   if (ligne.etat === "BIENTOT_EXPIRE" && typeof ligne.joursRestants === "number") {
     detail = `${t.conformite.expireDans} ${ligne.joursRestants} ${t.commun.jours}`;
   }
+  // Une demande déjà déposée prime sur l'état du document : c'est la
+  // référence que le marin doit suivre, pas une invitation à recommencer.
+  if (ligne.demandeEnCours) {
+    detail = `${t.conformite.demandeEnCours}, ${ligne.demandeEnCours.reference}`;
+  }
 
   return (
     <div className={`flex items-center gap-2.5 rounded-xl border p-3.5 ${apparence.carte}`}>

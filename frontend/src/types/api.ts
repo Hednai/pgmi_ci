@@ -345,6 +345,8 @@ export interface LignePrerequis {
   joursAcquis?: number;             // Jours de mer acquis
   formationRequise?: boolean;
   certificateTypeId?: string;
+  // Demande déjà déposée pour ce prérequis, quand il y en a une en cours
+  demandeEnCours?: { reference: string; statut: string } | null;
 }
 
 // Rapport de conformité d'un marin pour un brevet donné
