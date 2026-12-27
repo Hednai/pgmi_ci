@@ -5,8 +5,10 @@
 // Mobile-first assumé : la barre de navigation est en bas, à portée du pouce,
 // et le contenu réserve la place nécessaire pour ne jamais passer dessous.
 // ============================================
+import { useEffect, useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { t } from "../../i18n/index.js";
+import { api } from "../../lib/apiClient.js";
 import { useAuthStore } from "../../stores/authStore.js";
 import { Icone } from "../atoms/Icone.js";
 import type { NomIcone } from "../atoms/Icone.js";
@@ -15,6 +17,8 @@ interface Onglet {
   chemin: string;
   libelle: string;
   icone: NomIcone;
+  // Affiche la pastille de non-lus sur cet onglet (le centre de notifications)
+  afficheNonLus?: boolean;
 }
 
 const ONGLETS: Onglet[] = [
@@ -22,13 +26,56 @@ const ONGLETS: Onglet[] = [
   { chemin: "/documents", libelle: t.navigation.documents, icone: "documents" },
   { chemin: "/service-mer", libelle: t.navigation.serviceMer, icone: "serviceMer" },
   { chemin: "/conformite", libelle: t.navigation.conformite, icone: "conformite" },
+  {
+    chemin: "/notifications",
+    libelle: t.navigation.notifications,
+    icone: "notifications",
+    afficheNonLus: true,
+  },
   { chemin: "/profil", libelle: t.navigation.profil, icone: "profil" },
 ];
+
+// Icône d'onglet, avec une pastille de non-lus optionnelle posée sur son coin.
+function IconeOnglet({
+  nom,
+  taille,
+  pastille,
+}: {
+  nom: NomIcone;
+  taille: number;
+  pastille?: number;
+}) {
+  return (
+    <span className="relative inline-flex">
+      <Icone nom={nom} taille={taille} />
+      {pastille != null && pastille > 0 && (
+        <span className="absolute -right-2 -top-1.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-orange-ci px-1 text-[9px] font-bold leading-none text-white">
+          {pastille > 9 ? "9+" : pastille}
+        </span>
+      )}
+    </span>
+  );
+}
 
 export const MarinLayout = () => {
   const deconnecter = useAuthStore(function (etat) {
     return etat.deconnecter;
   });
+
+  // Compteur de non-lus pour la pastille de l'onglet Notifications. Un échec
+  // de chargement laisse simplement la pastille masquée.
+  const [nonLus, setNonLus] = useState(0);
+
+  useEffect(function chargerNonLus() {
+    api
+      .get<{ nonLus: number }>("/api/marins/me/notifications/non-lus")
+      .then(function (reponse) {
+        setNonLus(reponse.nonLus);
+      })
+      .catch(function () {
+        setNonLus(0);
+      });
+  }, []);
 
   return (
     <div className="min-h-screen bg-fond">
@@ -57,7 +104,11 @@ export const MarinLayout = () => {
                     `flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${isActive ? "bg-navy-soft text-navy" : "text-ardoise hover:bg-fond"}`
                   }
                 >
-                  <Icone nom={onglet.icone} taille={18} />
+                  <IconeOnglet
+                    nom={onglet.icone}
+                    taille={18}
+                    pastille={onglet.afficheNonLus ? nonLus : undefined}
+                  />
                   {onglet.libelle}
                 </NavLink>
               );
@@ -91,7 +142,11 @@ export const MarinLayout = () => {
                 `flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium transition-colors ${isActive ? "text-orange-ci" : "text-ardoise"}`
               }
             >
-              <Icone nom={onglet.icone} taille={20} />
+              <IconeOnglet
+                nom={onglet.icone}
+                taille={20}
+                pastille={onglet.afficheNonLus ? nonLus : undefined}
+              />
               {onglet.libelle}
             </NavLink>
           ))}
