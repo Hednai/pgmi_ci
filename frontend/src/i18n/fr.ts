@@ -183,6 +183,7 @@ export const fr = {
     versionsPrecedentes: "Versions précédentes",
     masquerVersions: "Masquer les versions précédentes",
     versionRemplacee: "Cette version a été remplacée. Elle n'est plus opposable à un contrôle.",
+    ancienRemplace: "Ancien, un document plus récent est en vigueur.",
     statut: {
       SCANNED: "En attente de vérification",
       DIGITIZED: "Numérisé, non vérifié",
@@ -506,6 +507,7 @@ export const fr = {
     verifier: "Vérifier",
     methodeVerification: "Méthode de vérification",
     methodeAide: "Registre papier, appel à l'émetteur, contrôle visuel…",
+    methodeRequise: "Renseignez la méthode de vérification pour pouvoir vérifier ou rejeter.",
     activerDossier: "Activer le dossier",
     pieceVerifiee: "Pièce d'identité vérifiée",
     matriculeAttribue: "Matricule attribué",

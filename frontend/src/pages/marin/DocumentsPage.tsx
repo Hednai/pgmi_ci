@@ -343,7 +343,7 @@ export function DocumentsPage() {
                         <div className="mt-2 space-y-2">
                           {versions.map(function afficherVersion(ancienne) {
                             return (
-                              <div key={ancienne.id} className="rounded-lg bg-fond px-3 py-2">
+                              <div key={ancienne.id} className="rounded-lg border-l-4 border-ardoise/40 bg-fond px-3 py-2">
                                 <div className="flex items-center justify-between gap-2">
                                   <p className="matricule text-[11px] text-ardoise">
                                     {ancienne.number ?? t.documents.numero}
@@ -352,6 +352,11 @@ export function DocumentsPage() {
                                 </div>
                                 <p className="mt-0.5 text-[10px] text-ardoise">
                                   {t.documents.expireLe} {dateCourte(ancienne.expiryDate)}
+                                </p>
+                                {/* Rappel porté sur chaque exemplaire remplacé, et pas
+                                    seulement en bas de la liste. */}
+                                <p className="mt-0.5 text-[10px] font-semibold text-ardoise">
+                                  {t.documents.ancienRemplace}
                                 </p>
                                 {ancienne.fileUrl && (
                                   <div className="mt-1.5">
