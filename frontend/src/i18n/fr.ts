@@ -521,6 +521,8 @@ export const fr = {
     nature: "Nature",
     statut: "Statut",
     depot: "Dépôt",
+    deposeLe: "Déposé le",
+    declareLe: "Déclaré le",
     nouveauxCeMois: "nouveaux ce mois",
     sousQuatreVingtDix: "sous 90 jours",
     tauxAuthenticite: "authentiques",

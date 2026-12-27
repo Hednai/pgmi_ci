@@ -111,6 +111,9 @@ export function VerificationsAgentPage() {
                       <p className="matricule mt-0.5 text-xs text-ardoise">
                         {document.number ?? "\u2014"}, {dateCourte(document.expiryDate)}
                       </p>
+                      <p className="mt-0.5 text-[11px] text-ardoise">
+                        {t.agent.deposeLe} {dateCourte(document.createdAt)}
+                      </p>
                     </div>
                   </div>
 
@@ -161,6 +164,9 @@ export function VerificationsAgentPage() {
                       <p className="mt-0.5 text-xs text-ardoise">
                         {dateCourte(embarquement.startDate)} au{" "}
                         {dateCourte(embarquement.endDate)}, {embarquement.days} {t.commun.jours}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-ardoise">
+                        {t.agent.declareLe} {dateCourte(embarquement.createdAt)}
                       </p>
                     </div>
                   </div>
