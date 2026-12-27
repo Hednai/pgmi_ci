@@ -17,6 +17,7 @@ import {
 } from "./documents.validation.js";
 import {
   mesDocuments,
+  masquerDocument,
   deposer,
   qrCode,
   aVerifier,
@@ -39,6 +40,7 @@ documentsRouter.post(
   deposer,
 );
 documentsRouter.get("/me/:id/qr", requireMarin, qrCode);
+documentsRouter.post("/me/:id/masquer", requireMarin, masquerDocument);
 
 // ---- Agents DGAM ----
 documentsRouter.get(

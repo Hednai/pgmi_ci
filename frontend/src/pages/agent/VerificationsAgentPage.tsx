@@ -96,6 +96,12 @@ export function VerificationsAgentPage() {
               <InputField label={t.agent.methodeVerification} aide={t.agent.methodeAide}
                 value={methode} onChange={(e) => setMethode(e.target.value)} />
 
+              {/* Les boutons restent désactivés tant que la méthode n'est pas
+                  saisie : sans ce rappel, l'agent ne voit pas pourquoi. */}
+              {methode.trim().length < 3 && (
+                <p className="text-[11px] font-medium text-orange-ci">{t.agent.methodeRequise}</p>
+              )}
+
               {documents.items.map((document) => (
                 <Card key={document.id} className="space-y-3">
                   <div className="flex items-start gap-3">

@@ -186,6 +186,18 @@ export function DocumentsPage() {
     setQrEnCours(null);
   }
 
+  // Retrait d'un ancien exemplaire de la liste du marin (suppression douce) :
+  // le registre conserve la pièce et le QR de l'ancien reste opposable.
+  async function retirerDeLaListe(documentId: string) {
+    setErreur("");
+    try {
+      await api.post(`/api/documents/me/${documentId}/masquer`);
+      await rafraichir();
+    } catch (err) {
+      setErreur(err instanceof ErreurApi ? err.message : t.commun.erreurReseau);
+    }
+  }
+
   if (!documents) return <ChargementPage />;
 
   return (
@@ -343,7 +355,7 @@ export function DocumentsPage() {
                         <div className="mt-2 space-y-2">
                           {versions.map(function afficherVersion(ancienne) {
                             return (
-                              <div key={ancienne.id} className="rounded-lg bg-fond px-3 py-2">
+                              <div key={ancienne.id} className="rounded-lg border-l-4 border-ardoise/40 bg-fond px-3 py-2">
                                 <div className="flex items-center justify-between gap-2">
                                   <p className="matricule text-[11px] text-ardoise">
                                     {ancienne.number ?? t.documents.numero}
@@ -353,6 +365,11 @@ export function DocumentsPage() {
                                 <p className="mt-0.5 text-[10px] text-ardoise">
                                   {t.documents.expireLe} {dateCourte(ancienne.expiryDate)}
                                 </p>
+                                {/* Rappel porté sur chaque exemplaire remplacé, et pas
+                                    seulement en bas de la liste. */}
+                                <p className="mt-0.5 text-[10px] font-semibold text-ardoise">
+                                  {t.documents.ancienRemplace}
+                                </p>
                                 {ancienne.fileUrl && (
                                   <div className="mt-1.5">
                                     <PieceJointe fileUrl={ancienne.fileUrl}
@@ -360,6 +377,16 @@ export function DocumentsPage() {
                                       libelleLien={t.documents.fichier} />
                                   </div>
                                 )}
+                                {/* Retire l'ancien exemplaire de la liste du marin sans
+                                    toucher au registre (suppression douce). */}
+                                <button
+                                  type="button"
+                                  onClick={function () { void retirerDeLaListe(ancienne.id); }}
+                                  className="mt-2 inline-flex items-center gap-1.5 text-[10px] font-semibold text-ardoise transition-colors hover:text-erreur hover:underline"
+                                >
+                                  <Icone nom="manquant" taille={12} />
+                                  {t.documents.retirerDeLaListe}
+                                </button>
                               </div>
                             );
                           })}
