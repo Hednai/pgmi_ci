@@ -50,7 +50,7 @@ function IconeOnglet({
       <Icone nom={nom} taille={taille} />
       {pastille != null && pastille > 0 && (
         <span className="absolute -right-2 -top-1.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-orange-ci px-1 text-[9px] font-bold leading-none text-white">
-          {pastille > 9 ? "9+" : pastille}
+          {pastille > 99 ? "99+" : pastille}
         </span>
       )}
     </span>

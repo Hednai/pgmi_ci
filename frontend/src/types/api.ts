@@ -156,6 +156,7 @@ export interface DocumentMaritime {
   number: string | null;
   issueDate: string | null;
   expiryDate: string | null;
+  createdAt: string;                // Date de dépôt par le marin
   issuedPlace: string | null;
   status: string;                   // SCANNED, VERIFIED, EXPIRED, etc.
   statutEffectif?: string;          // Statut calculé (peut différer du statut brut)
@@ -202,6 +203,7 @@ export interface Embarquement {
   startDate: string;
   endDate: string;
   days: number;               // Durée calculée en jours
+  createdAt: string;          // Date de déclaration par le marin
   // DECLARED, AWAITING_PAYMENT, SUBMITTED, INFO_REQUESTED, VERIFIED, REJECTED
   status: string;
   // Première pièce historique, antérieure à la gestion multi-pièces.
