@@ -153,6 +153,22 @@ export const REQUEST_TRANSITIONS: Record<RequestStatus, RequestStatus[]> = {
   CANCELLED: [],
 };
 
+// Statuts d'une demande encore en cours de traitement : le dossier est entre
+// les mains de la DGAM ou du marin, et aucune décision définitive n'est
+// prise. La liste est explicite plutôt que déduite par exclusion, afin qu'un
+// statut ajouté plus tard ne devienne pas « en cours » sans décision.
+//
+// DOCUMENT_AVAILABLE en est absent : à ce stade le document existe, c'est lui
+// que le moteur de conformité regarde.
+export const REQUEST_IN_FLIGHT_STATUSES: RequestStatus[] = [
+  REQUEST_STATUS.SUBMITTED,
+  REQUEST_STATUS.AWAITING_PAYMENT,
+  REQUEST_STATUS.ASSIGNED,
+  REQUEST_STATUS.IN_REVIEW,
+  REQUEST_STATUS.INFO_REQUESTED,
+  REQUEST_STATUS.APPROVED,
+];
+
 export const REQUEST_TYPE = {
   FIRST_ISSUANCE: "FIRST_ISSUANCE",
   RENEWAL: "RENEWAL",

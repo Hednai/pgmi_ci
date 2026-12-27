@@ -7,7 +7,11 @@
 // Aucune règle n'est codée en dur, tout vient de CertificateRequirement.
 // ============================================
 import { prisma } from "../../lib/prisma.js";
-import { DOCUMENT_STATUS, EMBARKATION_STATUS } from "../../domain/status.js";
+import {
+  DOCUMENT_STATUS,
+  EMBARKATION_STATUS,
+  REQUEST_IN_FLIGHT_STATUSES,
+} from "../../domain/status.js";
 import { joursAvantExpiration } from "../../utils/dates.js";
 import { EXPIRY_WARNING_WINDOW_DAYS } from "../../domain/rules.js";
 import { NotFoundError } from "../../utils/errors.js";
@@ -36,6 +40,15 @@ export interface LignePrerequis {
   // Le prérequis passe-t-il par une formation ARSTM ?
   formationRequise?: boolean;
   certificateTypeId?: string;
+  // Demande déjà déposée pour ce prérequis, quand il y en a une en cours
+  demandeEnCours?: DemandeEnCours | null;
+}
+
+// Demande en cours rattachée à un prérequis. Réduite au strict nécessaire :
+// l'écran affiche une référence, il n'a pas besoin du dossier complet.
+export interface DemandeEnCours {
+  reference: string;
+  statut: string;
 }
 
 export interface RapportConformite {
@@ -56,6 +69,32 @@ const AVERTISSEMENT =
 // relance générale pour que le marin voie la même information partout.
 const estBientotExpire = (jours: number) => jours >= 0 && jours <= EXPIRY_WARNING_WINDOW_DAYS;
 
+// Un prérequis non satisfait, mais déjà couvert par une demande en cours,
+// bascule en attente.
+//
+// Sans cette bascule, le marin qui venait de payer et de soumettre son
+// renouvellement lisait encore « expiré » sur son écran de conformité, au mot
+// près comme celui qui n'avait rien fait. La seule consigne qu'il pouvait en
+// tirer était de recommencer la démarche, et de payer une deuxième fois.
+//
+// Un prérequis valide ou bientôt expiré n'est pas touché : il l'est encore
+// aujourd'hui, et une demande anticipée ne doit pas masquer une échéance que
+// le marin a besoin de lire. L'état en attente ne compte pas davantage comme
+// satisfait : le marin n'est pas conforme tant que la DGAM n'a pas statué
+// (R13).
+export const etatAvecDemandeEnCours = (
+  etat: EtatPrerequis,
+  demandeEnCours: boolean,
+): EtatPrerequis => {
+  if (!demandeEnCours) return etat;
+
+  if (etat === ETAT_PREREQUIS.EXPIRE || etat === ETAT_PREREQUIS.MANQUANT) {
+    return ETAT_PREREQUIS.EN_ATTENTE;
+  }
+
+  return etat;
+};
+
 // Évaluer la conformité d'un marin pour un certificat cible
 export const evaluerConformite = async (
   marinId: string,
@@ -72,7 +111,7 @@ export const evaluerConformite = async (
   });
   if (!cible) throw new NotFoundError("Type de certificat inconnu.");
 
-  const [documents, seaService] = await Promise.all([
+  const [documents, seaService, demandesEnCours] = await Promise.all([
     prisma.document.findMany({
       where: {
         marinId,
@@ -84,10 +123,32 @@ export const evaluerConformite = async (
       where: { marinId, status: EMBARKATION_STATUS.VERIFIED },
       _sum: { days: true },
     }),
+    // Demandes encore en cours, tous types de certificats confondus. Elles
+    // n'ont produit aucun document : sans elles, le moteur ne peut pas faire
+    // la différence entre un marin qui a déposé son dossier et un marin qui
+    // n'a rien fait.
+    prisma.renewalRequest.findMany({
+      where: { marinId, status: { in: REQUEST_IN_FLIGHT_STATUSES } },
+      select: { reference: true, status: true, certificateTypeId: true },
+      orderBy: { createdAt: "desc" },
+    }),
   ]);
 
   // R4 : seuls les jours vérifiés entrent dans le calcul
   const joursAcquis = seaService._sum.days ?? 0;
+
+  // Demande en cours par type de certificat. La plus récente l'emporte :
+  // l'ordre décroissant la place en tête, les suivantes ne remplacent pas
+  // l'entrée déjà posée.
+  const demandeParType = new Map<string, DemandeEnCours>();
+  for (const demande of demandesEnCours) {
+    if (!demandeParType.has(demande.certificateTypeId)) {
+      demandeParType.set(demande.certificateTypeId, {
+        reference: demande.reference,
+        statut: demande.status,
+      });
+    }
+  }
 
   const prerequis: LignePrerequis[] = cible.requirementsFor.map((regle) => {
     // Prérequis de service en mer
@@ -107,14 +168,20 @@ export const evaluerConformite = async (
     // Prérequis de certificat
     const detenu = documents.find((doc) => doc.certificateTypeId === regle.requiredTypeId);
 
+    // Demande en cours portant sur ce prérequis, s'il y en a une
+    const demande = regle.requiredTypeId
+      ? demandeParType.get(regle.requiredTypeId) ?? null
+      : null;
+
     if (!detenu) {
       return {
         label: regle.label,
         type: "CERTIFICAT",
-        etat: ETAT_PREREQUIS.MANQUANT,
+        etat: etatAvecDemandeEnCours(ETAT_PREREQUIS.MANQUANT, Boolean(demande)),
         code: regle.requiredType?.code,
         certificateTypeId: regle.requiredTypeId ?? undefined,
         formationRequise: regle.requiredType?.requiresTraining ?? false,
+        demandeEnCours: demande,
       };
     }
 
@@ -127,13 +194,14 @@ export const evaluerConformite = async (
     return {
       label: regle.label,
       type: "CERTIFICAT",
-      etat,
+      etat: etatAvecDemandeEnCours(etat, Boolean(demande)),
       code: regle.requiredType?.code,
       documentId: detenu.id,
       expireLe: detenu.expiryDate,
       joursRestants: jours,
       certificateTypeId: regle.requiredTypeId ?? undefined,
       formationRequise: regle.requiredType?.requiresTraining ?? false,
+      demandeEnCours: demande,
     };
   });
 

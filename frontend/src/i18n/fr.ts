@@ -293,6 +293,7 @@ export const fr = {
     expireDans: "Expire dans",
     centresFormation: "Centres de formation agréés",
     renouvelerMedical: "Renouveler mon certificat médical",
+    demandeEnCours: "Demande en cours",
   },
 
   demandes: {
