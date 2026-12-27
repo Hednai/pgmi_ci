@@ -292,7 +292,8 @@ export const fr = {
     valideJusquAu: "Valide jusqu'au",
     expireDans: "Expire dans",
     centresFormation: "Centres de formation agréés",
-    renouvelerMedical: "Renouveler mon certificat médical",
+    renouveler: "Renouveler",
+    nouvelleDemande: "Nouvelle demande",
     demandeEnCours: "Demande en cours",
   },
 
