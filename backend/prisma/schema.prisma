@@ -247,10 +247,13 @@ model Document {
   verifiedById      String?
   verifiedBy        Agent?          @relation("DocumentVerifiedBy", fields: [verifiedById], references: [id])
   verifiedAt        DateTime?
-  // Chaînage de version : l'ancien document pointe vers son remplaçant
-  replacedById      String?         @unique
+  // Chaînage de version : l'ancien document pointe vers son remplaçant.
+  // Plusieurs exemplaires retirés peuvent désigner le même document en
+  // vigueur : la contrainte d'unicité qui portait ici interdisait d'en
+  // retirer deux d'un coup, et laissait les doublons opposables.
+  replacedById      String?
   replacedBy        Document?       @relation("DocumentVersion", fields: [replacedById], references: [id])
-  replaces          Document?       @relation("DocumentVersion")
+  replaces          Document[]      @relation("DocumentVersion")
   revokedReason     String?
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
@@ -261,6 +264,7 @@ model Document {
   @@index([marinId])
   @@index([status])
   @@index([expiryDate])
+  @@index([replacedById])
 }
 
 // ---- Sea Service Record ----
