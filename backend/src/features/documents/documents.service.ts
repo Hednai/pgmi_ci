@@ -28,6 +28,7 @@ import { NotFoundError, BusinessRuleError, ForbiddenError } from "../../utils/er
 import { lirePagination, construireReponse } from "../../utils/pagination.js";
 import { ajouterMois, joursAvantExpiration } from "../../utils/dates.js";
 import { diffuser } from "../../services/realtime/realtime.service.js";
+import { notifierMarin, NOTIFICATION_EVENT } from "../../services/notification/notification.service.js";
 import { EVENEMENT } from "../../domain/evenements.js";
 import type { Acteur } from "../../middleware/auth.js";
 import { z } from "zod";
@@ -201,6 +202,58 @@ export const deposerDocument = async (marinId: string, donnees: DepotDocument) =
   return document;
 };
 
+// Retire les exemplaires du même type encore en vigueur au profit d'un
+// nouveau document, et trace chaque retrait. Partagé par la délivrance d'un
+// renouvellement et par la vérification directe d'un document déposé : les
+// deux chemins garantissent R12, un seul exemplaire en vigueur par type.
+const retirerExemplairesEnVigueur = async (parametres: {
+  marinId: string;
+  certificateTypeId: string;
+  remplacantId: string;
+  acteur: Acteur;
+  designeParLeMarin?: string | null;
+}): Promise<string[]> => {
+  const retires = await prisma.document.findMany({
+    where: {
+      marinId: parametres.marinId,
+      certificateTypeId: parametres.certificateTypeId,
+      status: { in: DOCUMENT_IN_FORCE_STATUSES },
+      id: { not: parametres.remplacantId },
+    },
+    select: { id: true },
+  });
+
+  if (retires.length === 0) return [];
+
+  const idsRetires = retires.map(function (ancien: { id: string }) {
+    return ancien.id;
+  });
+
+  await prisma.document.updateMany({
+    where: { id: { in: idsRetires } },
+    data: { status: DOCUMENT_STATUS.REPLACED, replacedById: parametres.remplacantId },
+  });
+
+  for (const id of idsRetires) {
+    await logAction({
+      actorType: "AGENT",
+      actorId: parametres.acteur.id,
+      actorLabel: parametres.acteur.label,
+      action: AUDIT_ACTION.DOCUMENT_REPLACE,
+      targetType: "Document",
+      targetId: id,
+      metadata: {
+        remplacePar: parametres.remplacantId,
+        // Document désigné par le marin dans sa demande, quand il y en a un.
+        // Nul lors d'une vérification directe, où aucun n'est désigné.
+        designeParLeMarin: parametres.designeParLeMarin ?? null,
+      },
+    });
+  }
+
+  return idsRetires;
+};
+
 // ---- Vérification par un agent DGAM ----
 
 // Passage SCANNED vers VERIFIED. Le QR code n'est généré qu'ici : un
@@ -254,6 +307,26 @@ export const verifierDocument = async (
     donnees: { documentId, statut: DOCUMENT_STATUS.VERIFIED },
     marinId: actualise.marinId,
   });
+
+  // R12 : un seul document en vigueur par type. Vérifier un document déposé
+  // le rend officiel et retire les exemplaires du même type encore en
+  // vigueur, comme à la délivrance d'un renouvellement.
+  const retires = await retirerExemplairesEnVigueur({
+    marinId: actualise.marinId,
+    certificateTypeId: actualise.certificateTypeId,
+    remplacantId: actualise.id,
+    acteur,
+  });
+
+  // L'ancien reste consultable en version précédente. Le marin est prévenu
+  // de son remplacement.
+  if (retires.length > 0) {
+    await notifierMarin({
+      marinId: actualise.marinId,
+      evenement: NOTIFICATION_EVENT.DOCUMENT_REPLACED,
+      contenu: `Votre ${actualise.certificateType.label} précédent a été remplacé par un nouveau document vérifié. L'ancien reste consultable dans vos documents.`,
+    });
+  }
 
   return actualise;
 };
@@ -374,54 +447,16 @@ export const delivrerDocumentOfficiel = async (parametres: {
     marinId: parametres.marinId,
   });
 
-  // Un seul document en vigueur par type (R12).
-  //
-  // Seul le document désigné par le marin dans sa demande était retiré. S'il
-  // n'en désignait aucun, ou s'il déposait deux renouvellements de suite, les
-  // exemplaires s'accumulaient en vigueur côte à côte et plus rien ne disait
-  // lequel faisait foi. Le retrait ne dépend donc plus de ce que le marin a
-  // coché : tous les documents du même type encore en vigueur sont chaînés
-  // sur le nouveau, et restent consultables au titre de R12.
-  const retires = await prisma.document.findMany({
-    where: {
-      marinId: parametres.marinId,
-      certificateTypeId: type.id,
-      status: { in: DOCUMENT_IN_FORCE_STATUSES },
-      id: { not: document.id },
-    },
-    select: { id: true },
+  // Un seul document en vigueur par type (R12). Tous les exemplaires du même
+  // type encore en vigueur sont chaînés sur le nouveau, quel que soit le
+  // document que le marin a désigné dans sa demande, et restent consultables.
+  await retirerExemplairesEnVigueur({
+    marinId: parametres.marinId,
+    certificateTypeId: type.id,
+    remplacantId: document.id,
+    acteur: parametres.acteur,
+    designeParLeMarin: parametres.sourceDocumentId ?? null,
   });
-
-  if (retires.length > 0) {
-    await prisma.document.updateMany({
-      where: {
-        id: {
-          in: retires.map(function (ancien: { id: string }) {
-            return ancien.id;
-          }),
-        },
-      },
-      data: { status: DOCUMENT_STATUS.REPLACED, replacedById: document.id },
-    });
-
-    for (const ancien of retires as { id: string }[]) {
-      await logAction({
-        actorType: "AGENT",
-        actorId: parametres.acteur.id,
-        actorLabel: parametres.acteur.label,
-        action: AUDIT_ACTION.DOCUMENT_REPLACE,
-        targetType: "Document",
-        targetId: ancien.id,
-        metadata: {
-          remplacePar: document.id,
-          // Document que le marin avait désigné dans sa demande, quand il en
-          // a désigné un. Le retrait ne s'y limite plus : la trace conserve
-          // la différence entre ce qu'il a coché et ce qui a été retiré.
-          designeParLeMarin: parametres.sourceDocumentId ?? null,
-        },
-      });
-    }
-  }
 
   await logAction({
     actorType: "AGENT",
