@@ -186,6 +186,18 @@ export function DocumentsPage() {
     setQrEnCours(null);
   }
 
+  // Retrait d'un ancien exemplaire de la liste du marin (suppression douce) :
+  // le registre conserve la pièce et le QR de l'ancien reste opposable.
+  async function retirerDeLaListe(documentId: string) {
+    setErreur("");
+    try {
+      await api.post(`/api/documents/me/${documentId}/masquer`);
+      await rafraichir();
+    } catch (err) {
+      setErreur(err instanceof ErreurApi ? err.message : t.commun.erreurReseau);
+    }
+  }
+
   if (!documents) return <ChargementPage />;
 
   return (
@@ -365,6 +377,16 @@ export function DocumentsPage() {
                                       libelleLien={t.documents.fichier} />
                                   </div>
                                 )}
+                                {/* Retire l'ancien exemplaire de la liste du marin sans
+                                    toucher au registre (suppression douce). */}
+                                <button
+                                  type="button"
+                                  onClick={function () { void retirerDeLaListe(ancienne.id); }}
+                                  className="mt-2 inline-flex items-center gap-1.5 text-[10px] font-semibold text-ardoise transition-colors hover:text-erreur hover:underline"
+                                >
+                                  <Icone nom="manquant" taille={12} />
+                                  {t.documents.retirerDeLaListe}
+                                </button>
                               </div>
                             );
                           })}

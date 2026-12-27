@@ -71,6 +71,9 @@ export const listerDocumentsMarin = async (marinId: string, filtres: Record<stri
   const documents = await prisma.document.findMany({
     where: {
       marinId,
+      // Un document retiré par le marin ne figure plus dans son espace ; il
+      // reste en base pour le registre et le QR.
+      hiddenByMarinAt: null,
       ...(filtres.status ? { status: String(filtres.status) } : {}),
       ...(filtres.category
         ? { certificateType: { category: String(filtres.category) } }
@@ -85,6 +88,29 @@ export const listerDocumentsMarin = async (marinId: string, filtres: Record<stri
     statutEffectif: statutEffectif(document),
     joursRestants: document.expiryDate ? joursAvantExpiration(document.expiryDate) : null,
   }));
+};
+
+// Retrait d'un document de la liste du marin (suppression douce). La ligne
+// reste en base : le registre la conserve et le QR de l'ancien exemplaire
+// reste opposable à un contrôle. Seul un document déjà remplacé peut être
+// retiré, jamais une pièce qui fait foi.
+export const masquerDocumentMarin = async (marinId: string, documentId: string) => {
+  const document = await prisma.document.findFirst({
+    where: { id: documentId, marinId },
+    select: { id: true, status: true },
+  });
+  if (!document) throw new NotFoundError("Document introuvable.");
+
+  if (document.status !== DOCUMENT_STATUS.REPLACED) {
+    throw new BusinessRuleError("Seul un document remplacé peut être retiré de la liste.", "R12");
+  }
+
+  await prisma.document.update({
+    where: { id: documentId },
+    data: { hiddenByMarinAt: new Date() },
+  });
+
+  return { documentId };
 };
 
 export const listerDocumentsAVerifier = async (filtres: Record<string, unknown>) => {

@@ -7,6 +7,7 @@ import { asyncHandler } from "../../utils/asyncHandler.js";
 import { UnauthorizedError } from "../../utils/errors.js";
 import {
   listerDocumentsMarin,
+  masquerDocumentMarin,
   listerDocumentsAVerifier,
   obtenirDocument,
   deposerDocument,
@@ -25,6 +26,12 @@ const acteurCourant = (req: Request) => {
 export const mesDocuments = asyncHandler(async (req: Request, res: Response) => {
   const documents = await listerDocumentsMarin(acteurCourant(req).id, req.filtres ?? {});
   res.status(200).json({ success: true, data: documents });
+});
+
+// POST /api/documents/me/:id/masquer
+export const masquerDocument = asyncHandler(async (req: Request, res: Response) => {
+  const donnees = await masquerDocumentMarin(acteurCourant(req).id, String(req.params.id));
+  res.status(200).json({ success: true, data: donnees });
 });
 
 // POST /api/documents/me
