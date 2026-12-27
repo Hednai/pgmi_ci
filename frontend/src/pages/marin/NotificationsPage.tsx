@@ -75,6 +75,18 @@ export function NotificationsPage() {
     }
   }
 
+  // Suppression d'un message : il disparaît de la vue du marin, sa trace
+  // d'envoi reste en base côté serveur. On recharge pour refléter l'état réel.
+  async function supprimer(notificationId: string) {
+    setErreur("");
+    try {
+      await api.delete(`/api/marins/me/notifications/${notificationId}`);
+      await rafraichir();
+    } catch (err) {
+      setErreur(repartirErreurs(err, t.commun.erreurReseau).global);
+    }
+  }
+
   // Tant que la liste n'est pas chargée : le spinner, ou le message d'erreur
   // avec le geste pour réessayer. Jamais un spinner sans issue.
   if (!page) {
@@ -134,16 +146,27 @@ export function NotificationsPage() {
                         .join(", ")}
                     </p>
 
-                    {!message.lu && (
+                    <div className="mt-2 flex items-center gap-4">
+                      {!message.lu && (
+                        <button
+                          type="button"
+                          onClick={function () { void marquerLu(message.id); }}
+                          className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-navy hover:underline"
+                        >
+                          <Icone nom="valide" taille={13} />
+                          {t.notifications.marquerLu}
+                        </button>
+                      )}
+
                       <button
                         type="button"
-                        onClick={function () { void marquerLu(message.id); }}
-                        className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-navy hover:underline"
+                        onClick={function () { void supprimer(message.id); }}
+                        className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-ardoise transition-colors hover:text-erreur hover:underline"
                       >
-                        <Icone nom="valide" taille={13} />
-                        {t.notifications.marquerLu}
+                        <Icone nom="manquant" taille={13} />
+                        {t.notifications.supprimer}
                       </button>
-                    )}
+                    </div>
                   </div>
                 </div>
               </Card>

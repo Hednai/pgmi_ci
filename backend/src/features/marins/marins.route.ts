@@ -41,8 +41,10 @@ import {
   inscrireEleve,
   validationsEnAttente,
   mesNotifications,
+  compterNotificationsNonLues,
   marquerNotificationLue,
   marquerToutesNotificationsLues,
+  supprimerNotification,
 } from "./marins.controller.js";
 
 const marinsRouter = Router();
@@ -79,10 +81,14 @@ marinsRouter.get(
   validateQuery(paginationNotificationsSchema),
   mesNotifications,
 );
+// Compteur de non-lus pour la pastille de la navigation. Déclarée dans le bloc
+// notifications, avant la route paramétrée /:id des agents.
+marinsRouter.get("/me/notifications/non-lus", requireMarin, compterNotificationsNonLues);
 // La route « tout marquer lu » précède la route paramétrée, sinon
 // « lecture » serait lu comme un identifiant de notification.
 marinsRouter.post("/me/notifications/lecture", requireMarin, marquerToutesNotificationsLues);
 marinsRouter.post("/me/notifications/:id/lecture", requireMarin, marquerNotificationLue);
+marinsRouter.delete("/me/notifications/:id", requireMarin, supprimerNotification);
 
 // ---- Module C : inscription d'un élève navigant par l'ARSTM ----
 // Déclaré avant /:id pour ne pas être capté par la route paramétrée.

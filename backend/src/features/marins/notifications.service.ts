@@ -37,7 +37,9 @@ const CHAMPS = {
 
 const lireLignes = (marinId: string) =>
   prisma.marinNotification.findMany({
-    where: { marinId },
+    // Les notifications supprimées par le marin disparaissent de la liste comme
+    // du compteur de non-lus ; leur trace d'envoi reste en base.
+    where: { marinId, deletedAt: null },
     orderBy: { createdAt: "desc" },
     take: PROFONDEUR_MAX,
     select: CHAMPS,
@@ -99,4 +101,34 @@ export const marquerToutLuMarin = async (marinId: string) => {
   });
 
   return { lignesMarquees: resultat.count };
+};
+
+// Supprimer un message. Comme pour la lecture, l'identifiant désigne une ligne
+// du groupe : toutes les lignes du même message sont retirées ensemble, sinon
+// le jumeau resté sur un autre canal ferait réapparaître le message. La
+// suppression est douce : deletedAt est posé, la trace d'envoi reste en base.
+export const supprimerMessageMarin = async (marinId: string, notificationId: string) => {
+  const ligne = await prisma.marinNotification.findFirst({
+    where: { id: notificationId, marinId, deletedAt: null },
+    select: { event: true, content: true, createdAt: true },
+  });
+  if (!ligne) throw new NotFoundError("Notification introuvable.");
+
+  // Même découpage du temps que le regroupement : les deux doivent voir la
+  // même fenêtre, sinon une ligne du groupe échapperait à la suppression.
+  const debut = debutFenetre(ligne.createdAt);
+  const fin = new Date(debut.getTime() + FENETRE_REGROUPEMENT_MS);
+
+  const resultat = await prisma.marinNotification.updateMany({
+    where: {
+      marinId,
+      event: ligne.event,
+      content: ligne.content,
+      createdAt: { gte: debut, lt: fin },
+      deletedAt: null,
+    },
+    data: { deletedAt: new Date() },
+  });
+
+  return { lignesSupprimees: resultat.count };
 };
