@@ -286,7 +286,20 @@ export function DocumentsPage() {
                   )}
 
                   {urgent && (
-                    <button type="button" onClick={function () { naviguer("/demandes/nouvelle"); }}
+                    /* Le document d'où part le geste est transmis à
+                       l'assistant : le marin a déjà désigné ce qu'il veut
+                       renouveler en cliquant ici, lui redemander dans une
+                       liste déroulante revient à lui faire choisir deux fois,
+                       avec le risque qu'il désigne le mauvais exemplaire. */
+                    <button type="button"
+                      onClick={function () {
+                        naviguer("/demandes/nouvelle", {
+                          state: {
+                            certificateTypeId: document.certificateType.id,
+                            sourceDocumentId: document.id,
+                          },
+                        });
+                      }}
                       className="mt-2.5 w-full rounded-lg bg-orange-ci py-2 text-xs font-semibold text-white">
                       {t.documents.renouveler}
                     </button>

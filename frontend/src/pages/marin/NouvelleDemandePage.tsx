@@ -18,7 +18,7 @@ import { Icone } from "../../components/atoms/Icone.js";
 import { SelectField, TextAreaField } from "../../components/atoms/Field.js";
 import { Alerte } from "../../components/atoms/Feedback.js";
 import { EnteteEcran } from "../../components/layouts/EnteteEcran.js";
-import { montant } from "../../lib/format.js";
+import { dateCourte, montant } from "../../lib/format.js";
 import type { Demande, DocumentMaritime } from "../../types/api.js";
 
 const ETAPES = [t.demandes.etape1, t.demandes.etape2, t.demandes.etape3, t.demandes.etape4];
@@ -69,14 +69,20 @@ function tailleLisible(octets: number): string {
 export function NouvelleDemandePage() {
   const naviguer = useNavigate();
   const emplacement = useLocation();
-  const preselection = (emplacement.state ?? {}) as { certificateTypeId?: string };
+  // Contexte transmis par l'écran d'où part le geste. Le document source en
+  // fait partie : cliquer « Renouveler » sous un livret désigne déjà ce
+  // livret, l'assistant n'a pas à le redemander.
+  const preselection = (emplacement.state ?? {}) as {
+    certificateTypeId?: string;
+    sourceDocumentId?: string;
+  };
 
   const { certificats, baremes, charger } = useReferentielStore();
 
   const [etape, setEtape] = useState(0);
   const [certificateTypeId, setCertificateTypeId] = useState(preselection.certificateTypeId ?? "");
   const [type, setType] = useState("RENEWAL");
-  const [sourceDocumentId, setSourceDocumentId] = useState("");
+  const [sourceDocumentId, setSourceDocumentId] = useState(preselection.sourceDocumentId ?? "");
   const [reason, setReason] = useState("");
   const [fichiers, setFichiers] = useState<File[]>([]);
   const [documents, setDocuments] = useState<DocumentMaritime[]>([]);
@@ -228,7 +234,12 @@ export function NouvelleDemandePage() {
                 {documentsCompatibles.map(function afficherDocument(document) {
                   return (
                     <option key={document.id} value={document.id}>
+                      {/* Deux exemplaires du même type portent le même libellé
+                          quand le numéro manque : l'échéance les distingue. */}
                       {document.number ?? document.certificateType.label}
+                      {document.expiryDate
+                        ? `, ${t.documents.expireLe} ${dateCourte(document.expiryDate)}`
+                        : ""}
                     </option>
                   );
                 })}

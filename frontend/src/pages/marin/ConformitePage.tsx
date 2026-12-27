@@ -72,7 +72,13 @@ function apparenceDe(etat: string): ApparenceEtat {
 }
 
 // Ligne de prérequis portant sur un certificat détenu ou manquant.
-function LigneCertificat({ ligne }: { ligne: LignePrerequis }) {
+function LigneCertificat({
+  ligne,
+  onRenouveler,
+}: {
+  ligne: LignePrerequis;
+  onRenouveler: () => void;
+}) {
   const apparence = apparenceDe(ligne.etat);
 
   // Le détail affiché dépend de l'état : échéance si le document existe,
@@ -90,17 +96,38 @@ function LigneCertificat({ ligne }: { ligne: LignePrerequis }) {
     detail = `${t.conformite.demandeEnCours}, ${ligne.demandeEnCours.reference}`;
   }
 
+  // Le renouvellement n'est proposé que là où il a un sens : un certificat
+  // détenu qui expire ou vient d'expirer, et seulement s'il n'y a pas déjà
+  // une demande en cours pour lui. Le document existant alimente le geste,
+  // le marin n'a donc rien à redésigner.
+  const renouvelable =
+    (ligne.etat === "EXPIRE" || ligne.etat === "BIENTOT_EXPIRE") &&
+    !ligne.demandeEnCours &&
+    Boolean(ligne.documentId);
+
   return (
-    <div className={`flex items-center gap-2.5 rounded-xl border p-3.5 ${apparence.carte}`}>
-      <span
-        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${apparence.pastille}`}
-      >
-        <Icone nom={apparence.icone} taille={14} epaisseur={2.5} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-semibold leading-tight text-navy">{ligne.label}</p>
-        <p className={`mt-0.5 text-[11px] font-medium ${apparence.texte}`}>{detail}</p>
+    <div className={`rounded-xl border p-3.5 ${apparence.carte}`}>
+      <div className="flex items-center gap-2.5">
+        <span
+          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${apparence.pastille}`}
+        >
+          <Icone nom={apparence.icone} taille={14} epaisseur={2.5} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] font-semibold leading-tight text-navy">{ligne.label}</p>
+          <p className={`mt-0.5 text-[11px] font-medium ${apparence.texte}`}>{detail}</p>
+        </div>
       </div>
+
+      {renouvelable && (
+        <button
+          type="button"
+          onClick={onRenouveler}
+          className="mt-2.5 w-full rounded-lg bg-orange-ci py-2 text-xs font-semibold text-white"
+        >
+          {t.conformite.renouveler}
+        </button>
+      )}
     </div>
   );
 }
@@ -168,6 +195,19 @@ export function ConformitePage() {
       });
   }, []);
 
+  // Renouvellement lancé depuis une ligne : le certificat et le document
+  // existant sont transmis à l'assistant, qui s'ouvre pré-rempli sur ce
+  // prérequis précis. Le marin ne redésigne rien, il ne peut pas se tromper
+  // de certificat.
+  function renouveler(ligne: LignePrerequis) {
+    naviguer("/demandes/nouvelle", {
+      state: {
+        certificateTypeId: ligne.certificateTypeId,
+        sourceDocumentId: ligne.documentId,
+      },
+    });
+  }
+
   if (erreur) {
     return <Alerte ton="erreur">{erreur}</Alerte>;
   }
@@ -215,7 +255,13 @@ export function ConformitePage() {
                 return ligne.type === "SEA_SERVICE" ? (
                   <LigneServiceMer key={cle} ligne={ligne} />
                 ) : (
-                  <LigneCertificat key={cle} ligne={ligne} />
+                  <LigneCertificat
+                    key={cle}
+                    ligne={ligne}
+                    onRenouveler={function () {
+                      renouveler(ligne);
+                    }}
+                  />
                 );
               })}
 
@@ -241,7 +287,7 @@ export function ConformitePage() {
                   }}
                   className="rounded-xl bg-orange-ci py-3 text-xs font-semibold text-white"
                 >
-                  {t.conformite.renouvelerMedical}
+                  {t.conformite.nouvelleDemande}
                 </button>
               </div>
             </div>
