@@ -4,6 +4,7 @@
 // ============================================
 import type { ReactNode } from "react";
 import { t } from "../../i18n/index.js";
+import { Button } from "./Button.js";
 
 export const Spinner = ({ classe = "" }: { classe?: string }) => (
   <span
@@ -42,6 +43,35 @@ export const Alerte = ({
     <div className="leading-relaxed">{children}</div>
   </div>
 );
+
+// Écran d'attente d'un chargement.
+//
+// Deux situations, un seul composant : le chargement en cours, et l'échec
+// assorti du geste qui permet de réessayer. Les écrans plaçaient leur garde
+// de chargement avant le rendu de l'erreur, si bien qu'un appel en échec
+// laissait la donnée nulle : le spinner tournait indéfiniment, le message
+// n'était jamais affiché, et rien ne permettait de sortir de l'écran.
+export const EtatChargement = ({
+  erreur,
+  surReessai,
+}: {
+  erreur?: string;
+  surReessai?: () => void;
+}) => {
+  if (!erreur) return <ChargementPage />;
+
+  return (
+    <div className="space-y-3">
+      <Alerte ton="erreur">{erreur}</Alerte>
+
+      {surReessai && (
+        <Button variante="discret" pleineLargeur onClick={surReessai}>
+          {t.commun.actualiser}
+        </Button>
+      )}
+    </div>
+  );
+};
 
 // Barre de progression. La couleur suit le niveau atteint : l'information
 // est portée par la valeur, pas seulement par la teinte.

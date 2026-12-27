@@ -14,7 +14,7 @@ import { repartirErreurs } from "../../lib/erreursFormulaire.js";
 import { Card, EtatVide } from "../../components/atoms/Card.js";
 import { Button } from "../../components/atoms/Button.js";
 import { Icone } from "../../components/atoms/Icone.js";
-import { Alerte, ChargementPage } from "../../components/atoms/Feedback.js";
+import { Alerte, EtatChargement } from "../../components/atoms/Feedback.js";
 import { EnteteEcran } from "../../components/layouts/EnteteEcran.js";
 import { dateCourte } from "../../lib/format.js";
 import type { PageNotifications } from "../../types/api.js";
@@ -33,6 +33,10 @@ export function NotificationsPage() {
   const [action, setAction] = useState(false);
 
   const rafraichir = useCallback(function () {
+    // L'erreur précédente est levée avant l'appel : une tentative réussie ne
+    // doit pas laisser le message de la tentative qui a échoué.
+    setErreur("");
+
     return api
       .get<PageNotifications>("/api/marins/me/notifications")
       .then(setPage)
@@ -71,7 +75,18 @@ export function NotificationsPage() {
     }
   }
 
-  if (!page) return <ChargementPage />;
+  // Tant que la liste n'est pas chargée : le spinner, ou le message d'erreur
+  // avec le geste pour réessayer. Jamais un spinner sans issue.
+  if (!page) {
+    return (
+      <EtatChargement
+        erreur={erreur}
+        surReessai={function () {
+          void rafraichir();
+        }}
+      />
+    );
+  }
 
   return (
     <div>
