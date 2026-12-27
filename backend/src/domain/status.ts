@@ -58,6 +58,18 @@ export const VERIFIABLE_DOCUMENT_STATUSES: DocumentStatus[] = [
   DOCUMENT_STATUS.OFFICIAL_DIGITAL,
 ];
 
+// Statuts d'un document en vigueur : il fait foi aujourd'hui, et un seul
+// exemplaire par type doit s'y trouver.
+//
+// La liste coïncide avec VERIFIABLE_DOCUMENT_STATUSES, mais les deux notions
+// sont distinctes : l'une dit qu'un QR public répond, l'autre qu'un document
+// est opposable. Les confondre ferait qu'une décision sur le QR modifierait
+// silencieusement la délivrance.
+export const DOCUMENT_IN_FORCE_STATUSES: DocumentStatus[] = [
+  DOCUMENT_STATUS.VERIFIED,
+  DOCUMENT_STATUS.OFFICIAL_DIGITAL,
+];
+
 // ---- Sea Service ----
 export const EMBARKATION_STATUS = {
   DECLARED: "DECLARED",

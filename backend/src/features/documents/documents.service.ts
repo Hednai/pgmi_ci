@@ -10,6 +10,7 @@
 import { prisma } from "../../lib/prisma.js";
 import {
   DOCUMENT_STATUS,
+  DOCUMENT_IN_FORCE_STATUSES,
   IMMUTABLE_DOCUMENT_STATUSES,
   VERIFIABLE_DOCUMENT_STATUSES,
 } from "../../domain/status.js";
@@ -347,23 +348,53 @@ export const delivrerDocumentOfficiel = async (parametres: {
     marinId: parametres.marinId,
   });
 
-  // Chaînage de version : l'ancien document reste consultable et son QR
-  // annonce qu'il a été remplacé.
-  if (parametres.sourceDocumentId) {
-    await prisma.document.update({
-      where: { id: parametres.sourceDocumentId },
+  // Un seul document en vigueur par type (R12).
+  //
+  // Seul le document désigné par le marin dans sa demande était retiré. S'il
+  // n'en désignait aucun, ou s'il déposait deux renouvellements de suite, les
+  // exemplaires s'accumulaient en vigueur côte à côte et plus rien ne disait
+  // lequel faisait foi. Le retrait ne dépend donc plus de ce que le marin a
+  // coché : tous les documents du même type encore en vigueur sont chaînés
+  // sur le nouveau, et restent consultables au titre de R12.
+  const retires = await prisma.document.findMany({
+    where: {
+      marinId: parametres.marinId,
+      certificateTypeId: type.id,
+      status: { in: DOCUMENT_IN_FORCE_STATUSES },
+      id: { not: document.id },
+    },
+    select: { id: true },
+  });
+
+  if (retires.length > 0) {
+    await prisma.document.updateMany({
+      where: {
+        id: {
+          in: retires.map(function (ancien: { id: string }) {
+            return ancien.id;
+          }),
+        },
+      },
       data: { status: DOCUMENT_STATUS.REPLACED, replacedById: document.id },
     });
 
-    await logAction({
-      actorType: "AGENT",
-      actorId: parametres.acteur.id,
-      actorLabel: parametres.acteur.label,
-      action: AUDIT_ACTION.DOCUMENT_REPLACE,
-      targetType: "Document",
-      targetId: parametres.sourceDocumentId,
-      metadata: { remplacePar: document.id },
-    });
+    for (const ancien of retires as { id: string }[]) {
+      await logAction({
+        actorType: "AGENT",
+        actorId: parametres.acteur.id,
+        actorLabel: parametres.acteur.label,
+        action: AUDIT_ACTION.DOCUMENT_REPLACE,
+        targetType: "Document",
+        targetId: ancien.id,
+        metadata: {
+          remplacePar: document.id,
+          // Document que le marin avait désigné dans sa demande, quand il en
+          // a désigné un. Le retrait ne s'y limite plus : la trace conserve
+          // la différence entre ce qu'il a coché et ce qui a été retiré.
+          designeParLeMarin: parametres.sourceDocumentId ?? null,
+        },
+      });
+    }
   }
 
   await logAction({
