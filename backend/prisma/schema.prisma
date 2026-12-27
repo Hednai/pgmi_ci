@@ -582,6 +582,9 @@ model MarinNotification {
   content   String
   status    String    @default("SENT")
   readAt    DateTime?
+  // Suppression douce : la notification disparaît de la vue du marin, mais la
+  // trace d'envoi reste en base.
+  deletedAt DateTime?
   createdAt DateTime  @default(now())
 
   @@index([marinId, createdAt])

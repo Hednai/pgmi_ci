@@ -22,8 +22,10 @@ import {
 } from "./marins.service.js";
 import {
   listerMessagesMarin,
+  compterNonLusMarin,
   marquerMessageLu,
   marquerToutLuMarin,
+  supprimerMessageMarin,
 } from "./notifications.service.js";
 
 // Identité de l'appelant, refusée si le middleware n'a rien posé
@@ -142,3 +144,19 @@ export const marquerToutesNotificationsLues = asyncHandler(
     res.status(200).json({ success: true, data: donnees });
   },
 );
+
+// GET /api/marins/me/notifications/non-lus
+// Compteur léger pour la pastille de la navigation : il évite de charger toute
+// la liste juste pour afficher un nombre.
+export const compterNotificationsNonLues = asyncHandler(
+  async (req: Request, res: Response) => {
+    const nonLus = await compterNonLusMarin(acteurCourant(req).id);
+    res.status(200).json({ success: true, data: { nonLus } });
+  },
+);
+
+// DELETE /api/marins/me/notifications/:id
+export const supprimerNotification = asyncHandler(async (req: Request, res: Response) => {
+  const donnees = await supprimerMessageMarin(acteurCourant(req).id, String(req.params.id));
+  res.status(200).json({ success: true, data: donnees });
+});
