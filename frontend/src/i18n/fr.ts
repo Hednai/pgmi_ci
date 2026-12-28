@@ -509,6 +509,8 @@ export const fr = {
     methodeVerification: "Méthode de vérification",
     methodeAide: "Registre papier, appel à l'émetteur, contrôle visuel…",
     methodeRequise: "Renseignez la méthode de vérification pour pouvoir vérifier ou rejeter.",
+    documentDejaEnVigueur:
+      "Un document valide de ce type existe déjà. Le vérifier remplacera l'ancien.",
     activerDossier: "Activer le dossier",
     pieceVerifiee: "Pièce d'identité vérifiée",
     matriculeAttribue: "Matricule attribué",

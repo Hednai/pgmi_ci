@@ -168,6 +168,9 @@ export interface DocumentMaritime {
   fileUrl: string | null;
   certificateType: TypeCertificat;
   marin?: MarinIdentite;
+  // Vrai si un document du même type fait déjà foi pour ce marin : le vérifier
+  // remplacerait l'ancien. Renseigné par la file de vérification de l'agent.
+  documentEnVigueurExiste?: boolean;
 }
 
 // Pièce justificative attendue pour un embarquement. Le référentiel vient

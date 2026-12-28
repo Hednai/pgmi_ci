@@ -114,6 +114,29 @@ export const masquerDocumentMarin = async (marinId: string, documentId: string) 
   return { documentId };
 };
 
+// Marque chaque document à vérifier selon qu'un document du même type fait
+// déjà foi pour ce marin. Le vérifier remplacerait l'ancien (R12) : l'agent
+// doit pouvoir le voir avant de décider.
+export const marquerDocumentEnVigueur = <
+  T extends { marinId: string; certificateTypeId: string },
+>(
+  aVerifier: T[],
+  enVigueur: { marinId: string; certificateTypeId: string }[],
+): (T & { documentEnVigueurExiste: boolean })[] => {
+  const cles = new Set(
+    enVigueur.map(function (document) {
+      return `${document.marinId}:${document.certificateTypeId}`;
+    }),
+  );
+
+  return aVerifier.map(function (document) {
+    return {
+      ...document,
+      documentEnVigueurExiste: cles.has(`${document.marinId}:${document.certificateTypeId}`),
+    };
+  });
+};
+
 export const listerDocumentsAVerifier = async (filtres: Record<string, unknown>) => {
   const pagination = lirePagination(filtres);
   const where = { status: DOCUMENT_STATUS.SCANNED };
@@ -132,7 +155,22 @@ export const listerDocumentsAVerifier = async (filtres: Record<string, unknown>)
     prisma.document.count({ where }),
   ]);
 
-  return construireReponse(items, total, pagination);
+  // Documents du même type déjà en vigueur pour les marins concernés :
+  // vérifier un dépôt remplacerait l'exemplaire officiel existant.
+  const enVigueur =
+    items.length > 0
+      ? await prisma.document.findMany({
+          where: {
+            status: { in: DOCUMENT_IN_FORCE_STATUSES },
+            OR: items.map(function (document) {
+              return { marinId: document.marinId, certificateTypeId: document.certificateTypeId };
+            }),
+          },
+          select: { marinId: true, certificateTypeId: true },
+        })
+      : [];
+
+  return construireReponse(marquerDocumentEnVigueur(items, enVigueur), total, pagination);
 };
 
 export const obtenirDocument = async (documentId: string) => {
