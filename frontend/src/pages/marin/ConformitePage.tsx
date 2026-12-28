@@ -14,7 +14,7 @@ import { api } from "../../lib/apiClient.js";
 import { EtatVide } from "../../components/atoms/Card.js";
 import { Icone } from "../../components/atoms/Icone.js";
 import type { NomIcone } from "../../components/atoms/Icone.js";
-import { Alerte, ChargementPage } from "../../components/atoms/Feedback.js";
+import { EtatChargement } from "../../components/atoms/Feedback.js";
 import { EnteteEcran } from "../../components/layouts/EnteteEcran.js";
 import { dateCourte } from "../../lib/format.js";
 import type { LignePrerequis, RapportConformite } from "../../types/api.js";
@@ -208,13 +208,7 @@ export function ConformitePage() {
     });
   }
 
-  if (erreur) {
-    return <Alerte ton="erreur">{erreur}</Alerte>;
-  }
-
-  if (!rapports) {
-    return <ChargementPage />;
-  }
+  if (!rapports) return <EtatChargement erreur={erreur} />;
 
   if (rapports.length === 0) {
     return <EtatVide message={t.conformite.aucune} />;

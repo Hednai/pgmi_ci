@@ -17,7 +17,7 @@ import { api, ErreurApi } from "../../lib/apiClient.js";
 import { Card, EtatVide } from "../../components/atoms/Card.js";
 import { Button } from "../../components/atoms/Button.js";
 import { InputField } from "../../components/atoms/Field.js";
-import { Alerte, ChargementPage } from "../../components/atoms/Feedback.js";
+import { Alerte, EtatChargement } from "../../components/atoms/Feedback.js";
 import { Icone } from "../../components/atoms/Icone.js";
 import { EnteteAgent, BarreFiltres } from "../../components/layouts/EnteteAgent.js";
 import { PieceJointe } from "../../components/molecules/PieceJointe.js";
@@ -70,7 +70,7 @@ export function VerificationsAgentPage() {
     }
   };
 
-  if (!documents || !embarquements) return <ChargementPage />;
+  if (!documents || !embarquements) return <EtatChargement erreur={erreur} surReessai={() => void charger()} />;
 
   return (
     <div>

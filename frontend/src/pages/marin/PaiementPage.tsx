@@ -15,7 +15,7 @@ import { useAuthStore } from "../../stores/authStore.js";
 import { Card } from "../../components/atoms/Card.js";
 import { Button } from "../../components/atoms/Button.js";
 import { Icone } from "../../components/atoms/Icone.js";
-import { Alerte, ChargementPage } from "../../components/atoms/Feedback.js";
+import { Alerte, EtatChargement } from "../../components/atoms/Feedback.js";
 import { EnteteEcran } from "../../components/layouts/EnteteEcran.js";
 import { montant, telephone as formaterTelephone } from "../../lib/format.js";
 import type { Demande } from "../../types/api.js";
@@ -140,7 +140,7 @@ export function PaiementPage() {
   }
 
   if (!demande || !moyens) {
-    return <ChargementPage />;
+    return <EtatChargement erreur={erreur} />;
   }
 
   if (succes) {

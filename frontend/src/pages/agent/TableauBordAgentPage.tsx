@@ -8,7 +8,7 @@ import { t } from "../../i18n/index.js";
 import { api } from "../../lib/apiClient.js";
 import { useAuthStore } from "../../stores/authStore.js";
 import { Card, SectionTitre } from "../../components/atoms/Card.js";
-import { Alerte, ChargementPage } from "../../components/atoms/Feedback.js";
+import { Alerte, EtatChargement } from "../../components/atoms/Feedback.js";
 import { BadgeStatut } from "../../components/atoms/Badge.js";
 import { Icone } from "../../components/atoms/Icone.js";
 import type { NomIcone } from "../../components/atoms/Icone.js";
@@ -76,7 +76,7 @@ export function TableauBordAgentPage() {
   });
 
   if (erreur) return <Alerte ton="erreur">{erreur}</Alerte>;
-  if (!synthese) return <ChargementPage />;
+  if (!synthese) return <EtatChargement erreur={erreur} surReessai={rafraichir} />;
   const stats = synthese.statistiques;
 
   return (

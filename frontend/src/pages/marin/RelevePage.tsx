@@ -15,7 +15,7 @@ import { t } from "../../i18n/index.js";
 import { api, ErreurApi } from "../../lib/apiClient.js";
 import { Card, EtatVide } from "../../components/atoms/Card.js";
 import { Button } from "../../components/atoms/Button.js";
-import { Alerte, ChargementPage } from "../../components/atoms/Feedback.js";
+import { Alerte, EtatChargement } from "../../components/atoms/Feedback.js";
 import { EnteteEcran, TuileChiffre } from "../../components/layouts/EnteteEcran.js";
 import { ReglementPrestation } from "../../components/molecules/ReglementPrestation.js";
 import { QrPrestation } from "../../components/molecules/QrPrestation.js";
@@ -62,7 +62,7 @@ export function RelevePage() {
     }
   }
 
-  if (!dossier) return <ChargementPage />;
+  if (!dossier) return <EtatChargement erreur={erreur} surReessai={rafraichir} />;
 
   const aucunMouvement = dossier.disponibles.length === 0;
   const tarif = dossier.tarif;

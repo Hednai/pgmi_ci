@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { t } from "../../i18n/index.js";
 import { api } from "../../lib/apiClient.js";
 import { Card, EtatVide } from "../../components/atoms/Card.js";
-import { Alerte, ChargementPage } from "../../components/atoms/Feedback.js";
+import { Alerte, EtatChargement } from "../../components/atoms/Feedback.js";
 import { Icone } from "../../components/atoms/Icone.js";
 import type { NomIcone } from "../../components/atoms/Icone.js";
 import { EnteteAgent } from "../../components/layouts/EnteteAgent.js";
@@ -44,8 +44,7 @@ export function JournalPage() {
       .catch(() => setErreur(t.commun.erreurReseau));
   }, []);
 
-  if (erreur) return <Alerte ton="erreur">{erreur}</Alerte>;
-  if (!resultat) return <ChargementPage />;
+  if (!resultat) return <EtatChargement erreur={erreur} />;
 
   return (
     <div>
