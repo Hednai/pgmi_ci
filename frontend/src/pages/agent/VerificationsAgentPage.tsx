@@ -123,6 +123,14 @@ export function VerificationsAgentPage() {
                     </div>
                   </div>
 
+                  {/* Un document du même type fait déjà foi : le vérifier le
+                      remplacerait. L'agent est averti mais garde la main. */}
+                  {document.documentEnVigueurExiste && (
+                    <p className="rounded-lg bg-alerte-soft/40 px-3 py-2 text-[11px] font-medium text-orange-ci">
+                      {t.agent.documentDejaEnVigueur}
+                    </p>
+                  )}
+
                   <PieceJointe
                     fileUrl={document.fileUrl}
                     nom={`${document.certificateType.code}-${document.number ?? document.id}`}

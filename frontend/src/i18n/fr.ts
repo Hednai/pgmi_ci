@@ -185,6 +185,7 @@ export const fr = {
     versionRemplacee: "Cette version a été remplacée. Elle n'est plus opposable à un contrôle.",
     ancienRemplace: "Ancien, un document plus récent est en vigueur.",
     retirerDeLaListe: "Retirer de ma liste",
+    deposeLe: "Déposé le",
     statut: {
       SCANNED: "En attente de vérification",
       DIGITIZED: "Numérisé, non vérifié",
@@ -509,6 +510,8 @@ export const fr = {
     methodeVerification: "Méthode de vérification",
     methodeAide: "Registre papier, appel à l'émetteur, contrôle visuel…",
     methodeRequise: "Renseignez la méthode de vérification pour pouvoir vérifier ou rejeter.",
+    documentDejaEnVigueur:
+      "Un document valide de ce type existe déjà. Le vérifier remplacera l'ancien.",
     activerDossier: "Activer le dossier",
     pieceVerifiee: "Pièce d'identité vérifiée",
     matriculeAttribue: "Matricule attribué",
