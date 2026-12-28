@@ -69,6 +69,23 @@ export const serialiserMarin = (marin: MarinSerialisable) => ({
   createdAt: marin.createdAt,
 });
 
+// Pièce complémentaire déposée par le marin. On n'expose pas l'URL interne
+// du fichier : sa consultation passera par la route des pièces jointes, qui
+// contrôle l'habilitation avant de servir le contenu.
+export const serialiserPieceMarin = (piece: {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  size: number;
+  uploadedAt: Date;
+}) => ({
+  id: piece.id,
+  fileName: piece.fileName,
+  mimeType: piece.mimeType,
+  size: piece.size,
+  uploadedAt: piece.uploadedAt,
+});
+
 // Version réduite pour les listes agent : pas de données de contact complètes
 export const serialiserMarinResume = (marin: MarinSerialisable) => ({
   id: marin.id,

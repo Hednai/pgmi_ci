@@ -24,6 +24,7 @@ import {
   inscriptionEleveSchema,
   suspensionSchema,
   demandePiecesSchema,
+  depotPieceSchema,
   photoProfilSchema,
   paginationNotificationsSchema,
 } from "./marins.validation.js";
@@ -35,6 +36,9 @@ import {
   majMesPreferences,
   deposerMaPhoto,
   supprimerMaPhoto,
+  mesPieces,
+  deposerMaPiece,
+  retirerMaPiece,
   rechercher,
   detailMarin,
   activer,
@@ -73,6 +77,13 @@ marinsRouter.post(
   deposerMaPhoto,
 );
 marinsRouter.delete("/me/photo", requireMarin, supprimerMaPhoto);
+
+// Pièces complémentaires déposées par le marin en réponse à une demande de
+// l'agent. Déclarées avant /:id pour ne pas être captées par la route
+// paramétrée des agents.
+marinsRouter.get("/me/pieces", requireMarin, mesPieces);
+marinsRouter.post("/me/pieces", requireMarin, validateBody(depotPieceSchema), deposerMaPiece);
+marinsRouter.delete("/me/pieces/:id", requireMarin, retirerMaPiece);
 
 // Centre de notifications (remarque PGMI-07). Les messages existent en base
 // depuis la mise en service : seule leur lecture manquait. Déclarées avant

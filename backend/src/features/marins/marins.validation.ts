@@ -82,6 +82,12 @@ export const demandePiecesSchema = z.object({
   message: z.string().trim().min(5, "Précisez les pièces demandées").max(500),
 });
 
+// Dépôt par le marin d'une pièce complémentaire, en réponse à une demande.
+// Le fichier réutilise le schéma commun des pièces jointes.
+export const depotPieceSchema = z.object({
+  fichier: fichierSchema,
+});
+
 export type MajProfil = z.infer<typeof majProfilSchema>;
 export type Activation = z.infer<typeof activationSchema>;
 export type InscriptionEleve = z.infer<typeof inscriptionEleveSchema>;
