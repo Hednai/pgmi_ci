@@ -60,7 +60,7 @@ export function ServiceMerPage() {
   // Erreurs de validation rattachées à un champ du formulaire de déclaration
   const [erreursChamps, setErreursChamps] = useState(AUCUNE_ERREUR.parChamp);
   const [envoi, setEnvoi] = useState(false);
-  const { fonctions, charger, baremeService } = useReferentielStore();
+  const { fonctions, typesNavire, charger, baremeService } = useReferentielStore();
 
   // Frais de validation d'un mouvement, lus une fois pour tout l'écran. La
   // grille tarifaire est déjà chargée par le magasin des référentiels : il
@@ -174,6 +174,14 @@ export function ServiceMerPage() {
                 erreur={erreursChamps.flag}
                 onChange={function (e) { setFormulaire({ ...formulaire, flag: e.target.value }); }} />
             </div>
+            {/* Type de navire : liste servie par les référentiels, valeur
+                stockée sous forme de code, libellé français à l'affichage. */}
+            <SelectField label={t.serviceMer.typeNavire} value={formulaire.vesselType}
+              erreur={erreursChamps.vesselType}
+              onChange={function (e) { setFormulaire({ ...formulaire, vesselType: e.target.value }); }}>
+              <option value="">—</option>
+              {typesNavire?.map(function (navire) { return <option key={navire.code} value={navire.code}>{navire.label}</option>; })}
+            </SelectField>
             <SelectField label={t.serviceMer.fonction} value={formulaire.fonctionId}
               erreur={erreursChamps.fonctionId}
               onChange={function (e) { setFormulaire({ ...formulaire, fonctionId: e.target.value }); }}>

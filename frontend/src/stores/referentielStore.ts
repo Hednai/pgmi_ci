@@ -24,6 +24,7 @@ export const useReferentielStore = create<EtatReferentiel>((set, get) => ({
   fonctions: [],
   certificats: [],
   baremes: [],
+  typesNavire: [],
   charge: false,
 
   charger: async () => {
