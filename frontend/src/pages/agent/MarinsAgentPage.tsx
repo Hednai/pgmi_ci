@@ -60,6 +60,9 @@ export function MarinsAgentPage() {
   const [piecesMarin, setPiecesMarin] = useState<PieceMarinAgent[] | null>(null);
   const [messagePieces, setMessagePieces] = useState("");
   const [envoiDemande, setEnvoiDemande] = useState(false);
+  // Suspension du dossier : motif obligatoire, action réversible.
+  const [motifSuspension, setMotifSuspension] = useState("");
+  const [envoiSuspension, setEnvoiSuspension] = useState(false);
 
   // Versions remplacées repliées sous le document en vigueur, exactement
   // comme sur l'écran du marin : la règle d'affichage est partagée.
@@ -98,6 +101,7 @@ export function MarinsAgentPage() {
     setControle("");
     setPiecesMarin(null);
     setMessagePieces("");
+    setMotifSuspension("");
     try {
       const [listeDocuments, dossier, detail, pieces] = await Promise.all([
         api.get<DocumentMaritime[]>(`/api/documents/marin/${marinId}`),
@@ -168,6 +172,24 @@ export function MarinsAgentPage() {
       setErreur(err instanceof ErreurApi ? err.message : t.commun.erreurReseau);
     } finally {
       setEnvoiDemande(false);
+    }
+  };
+
+  // Suspendre un dossier actif. Le motif est journalisé. La suspension est
+  // réversible : un dossier suspendu peut être réactivé depuis le même panneau.
+  const suspendre = async () => {
+    if (!selection) return;
+    setErreur("");
+    setEnvoiSuspension(true);
+    try {
+      await api.post(`/api/marins/${selection.id}/suspension`, { reason: motifSuspension });
+      setSelection(null);
+      setMotifSuspension("");
+      await charger();
+    } catch (err) {
+      setErreur(err instanceof ErreurApi ? err.message : t.commun.erreurReseau);
+    } finally {
+      setEnvoiSuspension(false);
     }
   };
 
@@ -261,7 +283,29 @@ export function MarinsAgentPage() {
                 </Button>
               </>
             ) : (
-              <Alerte ton="succes">{t.agent.matriculeAttribue}</Alerte>
+              <>
+                <Alerte ton="succes">{t.agent.matriculeAttribue}</Alerte>
+                {erreur && <Alerte ton="erreur">{erreur}</Alerte>}
+                {/* Suspension : action sérieuse et réversible, motif obligatoire.
+                    Le dossier reste réintégrable (statut SUSPENDED, non définitif). */}
+                <div className="space-y-2 rounded-lg border border-erreur/30 p-3">
+                  <TextAreaField
+                    label={t.agent.motifSuspension}
+                    aide={t.agent.motifSuspensionAide}
+                    placeholder={t.agent.motifSuspensionPlaceholder}
+                    value={motifSuspension}
+                    onChange={(e) => setMotifSuspension(e.target.value)}
+                    obligatoire
+                  />
+                  {motifSuspension.trim().length < 5 && (
+                    <p className="text-[11px] text-ardoise">{t.agent.motifSuspensionRequis}</p>
+                  )}
+                  <Button pleineLargeur variante="danger" chargement={envoiSuspension}
+                    disabled={motifSuspension.trim().length < 5} onClick={suspendre}>
+                    {t.agent.suspendreDossier}
+                  </Button>
+                </div>
+              </>
             )}
 
             {/* Pièces complémentaires : demande de l'agent et pièces reçues du
