@@ -11,7 +11,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { t } from "../../i18n/index.js";
-import { api, ErreurApi } from "../../lib/apiClient.js";
+import { api } from "../../lib/apiClient.js";
+import { repartirErreurs, AUCUNE_ERREUR } from "../../lib/erreursFormulaire.js";
 import { useAuthStore } from "../../stores/authStore.js";
 import { Button } from "../../components/atoms/Button.js";
 import { InputField } from "../../components/atoms/Field.js";
@@ -40,6 +41,8 @@ export function InscriptionPage() {
   const [motDePasse, setMotDePasse] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [erreur, setErreur] = useState("");
+  // Erreurs de validation du serveur rattachées à leur champ
+  const [erreursChamps, setErreursChamps] = useState(AUCUNE_ERREUR.parChamp);
   const [chargement, setChargement] = useState(false);
 
   const majChamp = (champ: keyof typeof formulaire) => (valeur: string) =>
@@ -55,13 +58,15 @@ export function InscriptionPage() {
   };
 
   const soumettre = async () => {
+    setErreur("");
+    setErreursChamps(AUCUNE_ERREUR.parChamp);
+
     const refus = controleLocal();
     if (refus) {
       setErreur(refus);
       return;
     }
 
-    setErreur("");
     setChargement(true);
     try {
       const reponse = await api.post<{ marin: Marin; accessToken: string; refreshToken: string }>(
@@ -76,7 +81,11 @@ export function InscriptionPage() {
       connecterMarin(reponse.marin, reponse.accessToken, reponse.refreshToken);
       naviguer("/accueil", { replace: true });
     } catch (err) {
-      setErreur(err instanceof ErreurApi ? err.message : t.commun.erreurReseau);
+      // Un refus de validation du serveur désigne le champ fautif : il
+      // s'affiche sous ce champ, le bandeau ne garde que le reste.
+      const erreurs = repartirErreurs(err, t.commun.erreurReseau);
+      setErreursChamps(erreurs.parChamp);
+      setErreur(erreurs.global);
     } finally {
       setChargement(false);
     }
@@ -113,7 +122,7 @@ export function InscriptionPage() {
             <label htmlFor="champ-telephone-inscription" className="text-sm font-semibold text-navy">
               {t.auth.telephone} <span className="text-erreur">*</span>
             </label>
-            <div className="mt-1.5 flex items-center gap-2 rounded-xl bg-fond px-3.5 py-3">
+            <div className={`mt-1.5 flex items-center gap-2 rounded-xl bg-fond px-3.5 py-3 ${erreursChamps.phone ? "border border-erreur" : ""}`}>
               <span className="shrink-0 text-sm font-semibold text-navy">
                 {t.auth.prefixePays}
               </span>
@@ -128,15 +137,22 @@ export function InscriptionPage() {
                 onChange={function (evenement) {
                   setNumero(evenement.target.value);
                 }}
+                aria-invalid={Boolean(erreursChamps.phone)}
                 className="w-full bg-transparent text-sm font-medium text-navy outline-none placeholder:text-ardoise/60"
               />
             </div>
-            <p className="mt-1.5 text-xs text-ardoise">{t.auth.telephoneAide}</p>
+            {/* L'aide cède la place à l'erreur du serveur sur le numéro */}
+            {erreursChamps.phone ? (
+              <p className="mt-1.5 text-xs font-medium text-erreur">{erreursChamps.phone}</p>
+            ) : (
+              <p className="mt-1.5 text-xs text-ardoise">{t.auth.telephoneAide}</p>
+            )}
           </div>
 
           <ChampMotDePasse
             label={t.auth.motDePasse}
             aide={t.auth.motDePasseAide}
+            erreur={erreursChamps.password}
             autoComplete="new-password"
             value={motDePasse}
             onChange={function (evenement) {
@@ -160,12 +176,14 @@ export function InscriptionPage() {
           <h2 className="text-sm font-semibold text-navy">{t.inscription.etatCivil}</h2>
           <InputField
             label={t.inscription.prenom}
+            erreur={erreursChamps.firstName}
             value={formulaire.firstName}
             onChange={(evenement) => majChamp("firstName")(evenement.target.value)}
             obligatoire
           />
           <InputField
             label={t.inscription.nom}
+            erreur={erreursChamps.lastName}
             value={formulaire.lastName}
             onChange={(evenement) => majChamp("lastName")(evenement.target.value)}
             obligatoire
@@ -173,35 +191,41 @@ export function InscriptionPage() {
           <InputField
             label={t.inscription.dateNaissance}
             type="date"
+            erreur={erreursChamps.birthDate}
             value={formulaire.birthDate}
             onChange={(evenement) => majChamp("birthDate")(evenement.target.value)}
             obligatoire
           />
           <InputField
             label={t.inscription.lieuNaissance}
+            erreur={erreursChamps.birthPlace}
             value={formulaire.birthPlace}
             onChange={(evenement) => majChamp("birthPlace")(evenement.target.value)}
             obligatoire
           />
           <InputField
             label={t.inscription.nationalite}
+            erreur={erreursChamps.nationality}
             value={formulaire.nationality}
             onChange={(evenement) => majChamp("nationality")(evenement.target.value)}
           />
           <InputField
             label={t.inscription.piece}
+            erreur={erreursChamps.idNumber}
             value={formulaire.idNumber}
             onChange={(evenement) => majChamp("idNumber")(evenement.target.value)}
             obligatoire
           />
           <InputField
             label={t.inscription.region}
+            erreur={erreursChamps.region}
             value={formulaire.region}
             onChange={(evenement) => majChamp("region")(evenement.target.value)}
           />
           <InputField
             label={t.inscription.emailFacultatif}
             type="email"
+            erreur={erreursChamps.email}
             value={formulaire.email}
             onChange={(evenement) => majChamp("email")(evenement.target.value)}
           />
