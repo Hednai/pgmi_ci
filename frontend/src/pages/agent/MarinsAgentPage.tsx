@@ -266,6 +266,14 @@ export function MarinsAgentPage() {
           <PanneauTraitement titre={selection.fullName}
             sousTitre={selection.matricule ?? t.tableauBordMarin.dossierEnAttente}
             onFermer={fermerPanneau}>
+            {/* Historique de suspension en lecture seule : date et motif relus
+                du journal, affichés tant que le dossier est suspendu (ticket 103). */}
+            {fiche?.suspension && (
+              <Alerte ton="alerte">
+                {t.agent.marinSuspenduLe} {dateCourte(fiche.suspension.suspendedAt)}
+                {fiche.suspension.suspensionReason ? ` : ${fiche.suspension.suspensionReason}` : ""}
+              </Alerte>
+            )}
             {selection.status !== "ACTIVE" ? (
               <>
                 <InputField label={t.agent.pieceVerifiee}

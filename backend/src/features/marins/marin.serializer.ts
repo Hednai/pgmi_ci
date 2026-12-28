@@ -35,7 +35,10 @@ export interface MarinSerialisable {
   fonction?: { id: string; code: string; label: string } | null;
 }
 
-export const serialiserMarin = (marin: MarinSerialisable) => ({
+export const serialiserMarin = (
+  marin: MarinSerialisable,
+  suspension: { suspendedAt: Date; suspensionReason: string } | null = null,
+) => ({
   id: marin.id,
   matricule: marin.matricule,
   phone: marin.phone,
@@ -67,6 +70,11 @@ export const serialiserMarin = (marin: MarinSerialisable) => ({
   pieceRequestMessage: marin.pieceRequestMessage ?? null,
   pieceRequestedAt: marin.pieceRequestedAt ?? null,
   createdAt: marin.createdAt,
+  // Suspension en cours, relue du journal (ticket 103). Nulle si le dossier
+  // n'a jamais été suspendu ou a été réactivé depuis.
+  suspension: suspension
+    ? { suspendedAt: suspension.suspendedAt, suspensionReason: suspension.suspensionReason }
+    : null,
 });
 
 // Pièce complémentaire déposée par le marin. On n'expose pas l'URL interne
