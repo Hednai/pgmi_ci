@@ -1,6 +1,6 @@
 // ============================================
 // scripts/manuel-habilitations.ts
-// Génère le manuel des habilitations (remarque PGMI-09) à partir de la
+// Génère le manuel des habilitations (remarque PGMI-05) à partir de la
 // matrice qui s'exécute réellement.
 //
 // Le manuel n'est jamais écrit à la main : il est produit depuis
