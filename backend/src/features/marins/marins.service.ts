@@ -447,6 +447,48 @@ export const suspendreMarin = async (marinId: string, motif: string, acteur: Act
   return marin;
 };
 
+// Demande de pièces complémentaires au marin. Vaut pour un dossier en attente
+// d'activation comme pour un dossier actif : l'agent décrit les pièces
+// attendues, le marin est notifié et le dossier conserve son statut. La date
+// de demande est conservée sur le dossier pour l'historique des opérations.
+export const demanderPiecesMarin = async (
+  marinId: string,
+  message: string,
+  acteur: Acteur,
+) => {
+  const marin = await prisma.marin.findUnique({ where: { id: marinId } });
+  if (!marin) throw new NotFoundError("Dossier marin introuvable.");
+
+  const actualise = await prisma.marin.update({
+    where: { id: marinId },
+    data: {
+      pieceRequestMessage: message,
+      pieceRequestedAt: new Date(),
+    },
+    include: INCLUDE_MARIN,
+  });
+
+  await logAction({
+    actorType: "AGENT",
+    actorId: acteur.id,
+    actorLabel: acteur.label,
+    action: AUDIT_ACTION.MARIN_PIECES_REQUESTED,
+    targetType: "Marin",
+    targetId: marinId,
+    metadata: { message, statutMarin: marin.status },
+  });
+
+  // Dépôt gratuit : la demande ne doit pas laisser craindre de nouveaux frais.
+  await notifierMarin({
+    marinId,
+    evenement: NOTIFICATION_EVENT.PIECES_REQUESTED,
+    contenu: `PGMI : la DGAM vous demande des pièces pour votre dossier. ${message} Le dépôt est gratuit.`,
+    forcerSms: true,
+  });
+
+  return actualise;
+};
+
 // ---- Module C : inscription d'un élève navigant par l'ARSTM ----
 
 // L'ARSTM rencontre l'élève dans le cadre de sa scolarité : cette présence

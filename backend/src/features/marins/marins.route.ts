@@ -23,6 +23,7 @@ import {
   activationSchema,
   inscriptionEleveSchema,
   suspensionSchema,
+  demandePiecesSchema,
   photoProfilSchema,
   paginationNotificationsSchema,
 } from "./marins.validation.js";
@@ -38,6 +39,7 @@ import {
   detailMarin,
   activer,
   suspendre,
+  demanderPieces,
   inscrireEleve,
   validationsEnAttente,
   mesNotifications,
@@ -141,6 +143,16 @@ marinsRouter.post(
   requirePermission(PERMISSION.MARIN_SUSPENDRE),
   validateBody(suspensionSchema),
   suspendre,
+);
+
+// Demande de pièces complémentaires au marin. Vaut pour un dossier en attente
+// comme pour un dossier actif : l'agent décide, aucune règle d'enchaînement.
+marinsRouter.post(
+  "/:id/demande-pieces",
+  requireAgent,
+  requirePermission(PERMISSION.MARIN_DEMANDER_PIECES),
+  validateBody(demandePiecesSchema),
+  demanderPieces,
 );
 
 export { marinsRouter };

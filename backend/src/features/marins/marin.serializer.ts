@@ -30,6 +30,8 @@ export interface MarinSerialisable {
   notifyWhatsapp: boolean;
   notifyEmail: boolean;
   createdAt: Date;
+  pieceRequestMessage?: string | null;
+  pieceRequestedAt?: Date | null;
   fonction?: { id: string; code: string; label: string } | null;
 }
 
@@ -60,6 +62,10 @@ export const serialiserMarin = (marin: MarinSerialisable) => ({
     whatsapp: marin.notifyWhatsapp,
     email: marin.notifyEmail,
   },
+  // Dernière demande de pièces adressée au marin, pour l'écran marin et
+  // l'historique agent. Nuls tant qu'aucune demande n'a été faite.
+  pieceRequestMessage: marin.pieceRequestMessage ?? null,
+  pieceRequestedAt: marin.pieceRequestedAt ?? null,
   createdAt: marin.createdAt,
 });
 

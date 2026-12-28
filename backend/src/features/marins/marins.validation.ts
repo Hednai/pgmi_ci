@@ -76,9 +76,16 @@ export const suspensionSchema = z.object({
   reason: z.string().trim().min(5, "Motif obligatoire").max(300),
 });
 
+// Demande de pièces complémentaires adressée au marin. Message libre : l'agent
+// y décrit la ou les pièces attendues (ex. pièce d'identité recto verso).
+export const demandePiecesSchema = z.object({
+  message: z.string().trim().min(5, "Précisez les pièces demandées").max(500),
+});
+
 export type MajProfil = z.infer<typeof majProfilSchema>;
 export type Activation = z.infer<typeof activationSchema>;
 export type InscriptionEleve = z.infer<typeof inscriptionEleveSchema>;
+export type DemandePieces = z.infer<typeof demandePiecesSchema>;
 
 // Pagination du centre de notifications. Aucun filtre métier : le marin
 // voit tous ses messages, du plus récent au plus ancien.

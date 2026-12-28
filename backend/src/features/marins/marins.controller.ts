@@ -17,6 +17,7 @@ import {
   listerMarins,
   activerMarin,
   suspendreMarin,
+  demanderPiecesMarin,
   inscrireEleveNavigant,
   listerValidationsEnAttente,
 } from "./marins.service.js";
@@ -105,6 +106,15 @@ export const suspendre = asyncHandler(async (req: Request, res: Response) => {
   const marin = await suspendreMarin(
     String(req.params.id),
     req.body.reason,
+    acteurCourant(req),
+  );
+  res.status(200).json({ success: true, data: serialiserMarin(marin) });
+});
+
+export const demanderPieces = asyncHandler(async (req: Request, res: Response) => {
+  const marin = await demanderPiecesMarin(
+    String(req.params.id),
+    req.body.message,
     acteurCourant(req),
   );
   res.status(200).json({ success: true, data: serialiserMarin(marin) });
