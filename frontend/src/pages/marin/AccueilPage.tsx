@@ -11,7 +11,7 @@ import { useNavigate } from "react-router-dom";
 import { t } from "../../i18n/index.js";
 import { api } from "../../lib/apiClient.js";
 import { Card, SectionTitre } from "../../components/atoms/Card.js";
-import { Alerte, ChargementPage } from "../../components/atoms/Feedback.js";
+import { Alerte, EtatChargement } from "../../components/atoms/Feedback.js";
 import { BadgeStatut } from "../../components/atoms/Badge.js";
 import { DemandePiecesMarin } from "../../components/molecules/DemandePiecesMarin.js";
 import { Icone } from "../../components/atoms/Icone.js";
@@ -104,12 +104,8 @@ export function AccueilPage() {
       });
   }, []);
 
-  if (erreur) {
-    return <Alerte ton="erreur">{erreur}</Alerte>;
-  }
-
   if (!synthese) {
-    return <ChargementPage />;
+    return <EtatChargement erreur={erreur} />;
   }
 
   const { marin, statistiques, alertes } = synthese;

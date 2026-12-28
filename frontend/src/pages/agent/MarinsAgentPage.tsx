@@ -18,7 +18,7 @@ import { Card, EtatVide } from "../../components/atoms/Card.js";
 import { BadgeStatut } from "../../components/atoms/Badge.js";
 import { Button } from "../../components/atoms/Button.js";
 import { InputField, TextAreaField } from "../../components/atoms/Field.js";
-import { Alerte, ChargementPage } from "../../components/atoms/Feedback.js";
+import { Alerte, EtatChargement } from "../../components/atoms/Feedback.js";
 import { Icone } from "../../components/atoms/Icone.js";
 import { EnteteAgent, PanneauTraitement } from "../../components/layouts/EnteteAgent.js";
 import { PieceJointe } from "../../components/molecules/PieceJointe.js";
@@ -193,7 +193,7 @@ export function MarinsAgentPage() {
     }
   };
 
-  if (!resultat) return <ChargementPage />;
+  if (!resultat) return <EtatChargement erreur={erreur} surReessai={() => void charger()} />;
 
   return (
     <div>
@@ -266,14 +266,6 @@ export function MarinsAgentPage() {
           <PanneauTraitement titre={selection.fullName}
             sousTitre={selection.matricule ?? t.tableauBordMarin.dossierEnAttente}
             onFermer={fermerPanneau}>
-            {/* Historique de suspension en lecture seule : date et motif relus
-                du journal, affichés tant que le dossier est suspendu (ticket 103). */}
-            {fiche?.suspension && (
-              <Alerte ton="alerte">
-                {t.agent.marinSuspenduLe} {dateCourte(fiche.suspension.suspendedAt)}
-                {fiche.suspension.suspensionReason ? ` : ${fiche.suspension.suspensionReason}` : ""}
-              </Alerte>
-            )}
             {selection.status !== "ACTIVE" ? (
               <>
                 <InputField label={t.agent.pieceVerifiee}

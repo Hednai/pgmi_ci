@@ -7,7 +7,7 @@
 // ============================================
 import { prisma } from "../../lib/prisma.js";
 import { env } from "../../config/env.js";
-import { PAYMENT_CHANNEL, PAYMENT_STATUS, PAYMENT_TARGET } from "../../domain/status.js";
+import { PAYMENT_STATUS, PAYMENT_TARGET } from "../../domain/status.js";
 import type { PaymentChannel, MobileMoneyOperator } from "../../domain/status.js";
 import { NotFoundError, BusinessRuleError } from "../../utils/errors.js";
 import { logAction, AUDIT_ACTION } from "../../utils/auditLog.js";
@@ -271,5 +271,4 @@ export const listerMoyensDePaiement = () => ({
   canaux: Object.keys(fournisseurs) as PaymentChannel[],
   operateurs: ["ORANGE_MONEY", "MTN_MOMO", "WAVE", "MOOV_MONEY"],
   modeBacASable: env.PAYMENT_PROVIDER === "sandbox",
-  guichet: PAYMENT_CHANNEL.CASH,
 });

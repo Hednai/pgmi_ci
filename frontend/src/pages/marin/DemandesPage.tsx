@@ -9,7 +9,7 @@ import { api } from "../../lib/apiClient.js";
 import { Card, EtatVide } from "../../components/atoms/Card.js";
 import { BadgeStatut } from "../../components/atoms/Badge.js";
 import { Button } from "../../components/atoms/Button.js";
-import { Alerte, ChargementPage } from "../../components/atoms/Feedback.js";
+import { Alerte, EtatChargement } from "../../components/atoms/Feedback.js";
 import { Icone } from "../../components/atoms/Icone.js";
 import { EnteteEcran, TuileChiffre } from "../../components/layouts/EnteteEcran.js";
 import { useFluxTempsReel } from "../../hooks/useFluxTempsReel.js";
@@ -44,7 +44,7 @@ export function DemandesPage() {
   });
 
   if (erreur) return <Alerte ton="erreur">{erreur}</Alerte>;
-  if (!demandes) return <ChargementPage />;
+  if (!demandes) return <EtatChargement erreur={erreur} surReessai={rafraichir} />;
 
   const aTraiter = demandes.filter(function (d) { return STATUTS_ACTION.includes(d.status); }).length;
   const demandesTriees = demandes.slice().sort(function (a, b) {

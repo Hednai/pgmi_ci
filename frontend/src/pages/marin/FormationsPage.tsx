@@ -13,7 +13,7 @@ import { Card, EtatVide } from "../../components/atoms/Card.js";
 import { EnteteEcran } from "../../components/layouts/EnteteEcran.js";
 import { BadgeStatut } from "../../components/atoms/Badge.js";
 import { Button } from "../../components/atoms/Button.js";
-import { Alerte, ChargementPage } from "../../components/atoms/Feedback.js";
+import { Alerte, EtatChargement } from "../../components/atoms/Feedback.js";
 import { dateCourte } from "../../lib/format.js";
 import type { InscriptionFormation, SessionFormation } from "../../types/api.js";
 
@@ -78,7 +78,7 @@ export function FormationsPage() {
       .map((inscription) => inscription.certificateType.id),
   );
 
-  if (!inscriptions) return <ChargementPage />;
+  if (!inscriptions) return <EtatChargement erreur={erreur} surReessai={() => void rafraichir()} />;
 
   const propositions = inscriptions.filter((inscription) => inscription.status === "PROPOSED");
   const encours = inscriptions.filter((inscription) => inscription.status !== "PROPOSED");

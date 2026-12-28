@@ -13,7 +13,7 @@ import { BadgeStatut } from "../../components/atoms/Badge.js";
 import { Button } from "../../components/atoms/Button.js";
 import { Icone } from "../../components/atoms/Icone.js";
 import { InputField, SelectField } from "../../components/atoms/Field.js";
-import { Alerte, ChargementPage } from "../../components/atoms/Feedback.js";
+import { Alerte, EtatChargement } from "../../components/atoms/Feedback.js";
 import { EnteteEcran, TuileChiffre } from "../../components/layouts/EnteteEcran.js";
 import { DossierJustificatifs } from "../../components/molecules/DossierJustificatifs.js";
 import { QrPrestation } from "../../components/molecules/QrPrestation.js";
@@ -60,7 +60,7 @@ export function ServiceMerPage() {
   // Erreurs de validation rattachées à un champ du formulaire de déclaration
   const [erreursChamps, setErreursChamps] = useState(AUCUNE_ERREUR.parChamp);
   const [envoi, setEnvoi] = useState(false);
-  const { fonctions, typesNavire, charger, baremeService } = useReferentielStore();
+  const { fonctions, charger, baremeService } = useReferentielStore();
 
   // Frais de validation d'un mouvement, lus une fois pour tout l'écran. La
   // grille tarifaire est déjà chargée par le magasin des référentiels : il
@@ -124,7 +124,7 @@ export function ServiceMerPage() {
     }
   }
 
-  if (!dossier) return <ChargementPage />;
+  if (!dossier) return <EtatChargement erreur={erreur} surReessai={rafraichir} />;
 
   return (
     <div>
@@ -174,14 +174,6 @@ export function ServiceMerPage() {
                 erreur={erreursChamps.flag}
                 onChange={function (e) { setFormulaire({ ...formulaire, flag: e.target.value }); }} />
             </div>
-            {/* Type de navire : liste servie par les référentiels, valeur
-                stockée sous forme de code, libellé français à l'affichage. */}
-            <SelectField label={t.serviceMer.typeNavire} value={formulaire.vesselType}
-              erreur={erreursChamps.vesselType}
-              onChange={function (e) { setFormulaire({ ...formulaire, vesselType: e.target.value }); }}>
-              <option value="">—</option>
-              {typesNavire?.map(function (navire) { return <option key={navire.code} value={navire.code}>{navire.label}</option>; })}
-            </SelectField>
             <SelectField label={t.serviceMer.fonction} value={formulaire.fonctionId}
               erreur={erreursChamps.fonctionId}
               onChange={function (e) { setFormulaire({ ...formulaire, fonctionId: e.target.value }); }}>

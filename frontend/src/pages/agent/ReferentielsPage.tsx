@@ -12,7 +12,7 @@ import { useReferentielStore } from "../../stores/referentielStore.js";
 import { Card, EtatVide } from "../../components/atoms/Card.js";
 import { Badge } from "../../components/atoms/Badge.js";
 import { Button } from "../../components/atoms/Button.js";
-import { ChargementPage } from "../../components/atoms/Feedback.js";
+import { EtatChargement } from "../../components/atoms/Feedback.js";
 import { EnteteAgent } from "../../components/layouts/EnteteAgent.js";
 import { FormulaireBareme } from "../../components/molecules/FormulaireBareme.js";
 import { libelleBareme, natureBareme } from "../../lib/baremes.js";
@@ -26,16 +26,17 @@ export function ReferentielsPage() {
   // Formulaire de tarif ouvert. Null signifie fermé, un objet sans barème
   // signifie création, un objet avec barème signifie modification.
   const [formulaire, setFormulaire] = useState<{ bareme?: Bareme } | null>(null);
+  const [erreur, setErreur] = useState("");
 
   useEffect(() => {
-    void charger();
+    charger().catch(() => setErreur(t.commun.erreurReseau));
   }, [charger]);
 
   function fermerFormulaire() {
     setFormulaire(null);
   }
 
-  if (!charge) return <ChargementPage />;
+  if (!charge) return <EtatChargement erreur={erreur} />;
 
   return (
     <div>

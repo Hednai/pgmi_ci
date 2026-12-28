@@ -16,7 +16,7 @@ import { StatCard } from "../../components/molecules/StatCard.js";
 import { BadgeStatut } from "../../components/atoms/Badge.js";
 import { Button } from "../../components/atoms/Button.js";
 import { InputField, SelectField } from "../../components/atoms/Field.js";
-import { Alerte, ChargementPage, Progression } from "../../components/atoms/Feedback.js";
+import { Alerte, EtatChargement, Progression } from "../../components/atoms/Feedback.js";
 import { dateCourte } from "../../lib/format.js";
 import type { Pagine, SessionFormation, SyntheseArstm } from "../../types/api.js";
 
@@ -130,7 +130,7 @@ export function ArstmPage() {
     }
   };
 
-  if (!synthese || !sessions) return <ChargementPage />;
+  if (!synthese || !sessions) return <EtatChargement erreur={erreur} surReessai={() => void charger()} />;
 
   return (
     <div>
