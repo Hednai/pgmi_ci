@@ -29,6 +29,7 @@ import { regrouperVersions } from "../../lib/documents.js";
 import type {
   DocumentMaritime,
   DossierServiceMer,
+  Marin,
   MarinResume,
   Pagine,
 } from "../../types/api.js";
@@ -51,6 +52,9 @@ export function MarinsAgentPage() {
   // Dossier du marin sélectionné. Nul pendant le chargement.
   const [documents, setDocuments] = useState<DocumentMaritime[] | null>(null);
   const [serviceMer, setServiceMer] = useState<DossierServiceMer | null>(null);
+  // Fiche complète du marin ouvert : elle porte le numéro de pièce déclaré
+  // à l'inscription, que l'agent n'a pas à ressaisir.
+  const [fiche, setFiche] = useState<Marin | null>(null);
 
   // Versions remplacées repliées sous le document en vigueur, exactement
   // comme sur l'écran du marin : la règle d'affichage est partagée.
@@ -85,13 +89,21 @@ export function MarinsAgentPage() {
   async function chargerDossier(marinId: string) {
     setDocuments(null);
     setServiceMer(null);
+    setFiche(null);
+    setControle("");
     try {
-      const [listeDocuments, dossier] = await Promise.all([
+      const [listeDocuments, dossier, detail] = await Promise.all([
         api.get<DocumentMaritime[]>(`/api/documents/marin/${marinId}`),
         api.get<DossierServiceMer>(`/api/sea-service/marin/${marinId}`),
+        api.get<Marin>(`/api/marins/${marinId}`),
       ]);
       setDocuments(listeDocuments);
       setServiceMer(dossier);
+      setFiche(detail);
+      // Le numéro de pièce déclaré par le marin à l'inscription est proposé
+      // d'office : l'agent le confronte au document présenté au guichet et
+      // le corrige si besoin, au lieu de devoir le retrouver.
+      if (detail.idNumber) setControle(detail.idNumber);
     } catch (err) {
       setErreur(err instanceof ErreurApi ? err.message : t.commun.erreurReseau);
       setDocuments([]);
@@ -207,9 +219,15 @@ export function MarinsAgentPage() {
             onFermer={fermerPanneau}>
             {selection.status !== "ACTIVE" ? (
               <>
-                <InputField label={t.agent.pieceVerifiee} aide="CNI n° …, passeport n° …"
+                <InputField label={t.agent.pieceVerifiee}
+                  aide={fiche?.idNumber ? t.agent.pieceVerifieeAide : t.agent.pieceVerifieeAideVide}
                   value={controle} onChange={(e) => setControle(e.target.value)} obligatoire />
                 {erreur && <Alerte ton="erreur">{erreur}</Alerte>}
+                {/* La condition qui désactive le bouton est écrite au-dessus
+                    de lui, pour qu'elle ne soit pas à deviner. */}
+                {controle.trim().length < 3 && (
+                  <p className="text-[11px] text-ardoise">{t.agent.pieceVerifieeRequise}</p>
+                )}
                 <Button pleineLargeur variante="succes" chargement={action}
                   disabled={controle.trim().length < 3} onClick={activer}>
                   {t.agent.activerDossier}
