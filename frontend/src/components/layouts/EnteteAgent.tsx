@@ -93,8 +93,8 @@ export function PanneauTraitement({
   children: ReactNode;
 }) {
   return (
-    <div className="fixed inset-0 z-20 flex items-end justify-center bg-navy/70 sm:items-center sm:p-6">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-carte bg-white sm:rounded-carte">
+    <div className="fixed inset-0 z-20 flex items-end justify-center bg-navy/70 sm:items-center sm:p-6 lg:left-sidebar lg:items-stretch lg:p-6">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-carte bg-white sm:rounded-carte lg:h-full lg:max-h-none lg:max-w-none">
         <div className="sticky top-0 flex items-start justify-between gap-4 border-b border-bordure bg-white px-5 py-4">
           <div className="min-w-0">
             <h2 className="font-titre text-base font-bold text-navy">{titre}</h2>
