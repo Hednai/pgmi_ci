@@ -71,11 +71,18 @@ export interface Bareme {
   currency: string;      // XOF (Franc CFA)
 }
 
-// Référentiels métier : fonctions, certificats, barèmes
+// Type de navire proposé à la déclaration d'un embarquement
+export interface TypeNavire {
+  code: string;
+  label: string;
+}
+
+// Référentiels métier : fonctions, certificats, barèmes, types de navire
 export interface Referentiels {
   fonctions: Fonction[];
   certificats: TypeCertificat[];
   baremes: Bareme[];
+  typesNavire: TypeNavire[];
 }
 
 // Dossier complet d'un marin (espace marin et détail agent)

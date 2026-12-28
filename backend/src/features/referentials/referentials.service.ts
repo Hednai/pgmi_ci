@@ -11,6 +11,7 @@ import { prisma } from "../../lib/prisma.js";
 import { logAction, AUDIT_ACTION } from "../../utils/auditLog.js";
 import { NotFoundError } from "../../utils/errors.js";
 import { TYPE_PRESTATION_SERVICE, type ServiceTarife } from "../../domain/prestations.js";
+import { LISTE_TYPES_NAVIRE } from "../../domain/navires.js";
 import type { Acteur } from "../../middleware/auth.js";
 import { z } from "zod";
 import type {
@@ -45,7 +46,9 @@ export const chargerReferentiels = async () => {
     prisma.feeSchedule.findMany({ where: { isActive: true } }),
   ]);
 
-  return { fonctions, certificats, baremes };
+  // Les types de navire sont une liste figée du domaine (non administrable),
+  // servie dans le même appel pour peupler le formulaire de service en mer.
+  return { fonctions, certificats, baremes, typesNavire: LISTE_TYPES_NAVIRE };
 };
 
 // Montant d'une prestation de la plateforme, lu dans le barème administrable.
