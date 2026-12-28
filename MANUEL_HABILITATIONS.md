@@ -18,6 +18,7 @@ a été atteint par une URL saisie à la main.
 | Rechercher dans le registre national | X | X | X |  |  |  |  |
 | Activer un dossier après vérification d'identité | X | X |  |  |  |  |  |
 | Suspendre un dossier marin |  | X | X |  |  |  |  |
+| Demander des pièces complémentaires à un marin | X | X | X |  |  |  |  |
 | Inscrire un élève navigant |  |  |  |  |  | X | X |
 | Instruire une demande | X | X |  |  |  |  |  |
 | Approuver ou rejeter une demande | X | X |  |  |  |  |  |

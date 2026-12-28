@@ -29,6 +29,7 @@ const LIBELLE_PERMISSION: Record<Permission, string> = {
   [PERMISSION.MARIN_RECHERCHER]: "Rechercher dans le registre national",
   [PERMISSION.MARIN_ACTIVER]: "Activer un dossier après vérification d'identité",
   [PERMISSION.MARIN_SUSPENDRE]: "Suspendre un dossier marin",
+  [PERMISSION.MARIN_DEMANDER_PIECES]: "Demander des pièces complémentaires à un marin",
   [PERMISSION.ELEVE_INSCRIRE]: "Inscrire un élève navigant",
   [PERMISSION.DEMANDE_INSTRUIRE]: "Instruire une demande",
   [PERMISSION.DEMANDE_DECIDER]: "Approuver ou rejeter une demande",
