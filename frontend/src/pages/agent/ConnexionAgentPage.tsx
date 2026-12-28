@@ -5,7 +5,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { t } from "../../i18n/index.js";
-import { api, ErreurApi } from "../../lib/apiClient.js";
+import { api } from "../../lib/apiClient.js";
+import { repartirErreurs, AUCUNE_ERREUR } from "../../lib/erreursFormulaire.js";
 import { useAuthStore } from "../../stores/authStore.js";
 import { Button } from "../../components/atoms/Button.js";
 import { InputField } from "../../components/atoms/Field.js";
@@ -17,6 +18,8 @@ export function ConnexionAgentPage() {
   const [email, setEmail] = useState("");
   const [motDePasse, setMotDePasse] = useState("");
   const [erreur, setErreur] = useState("");
+  // Erreurs de validation du serveur rattachées à leur champ
+  const [erreursChamps, setErreursChamps] = useState(AUCUNE_ERREUR.parChamp);
   const [chargement, setChargement] = useState(false);
   // Bascule la visibilité du mot de passe
   const [motDePasseVisible, setMotDePasseVisible] = useState(false);
@@ -26,6 +29,7 @@ export function ConnexionAgentPage() {
 
   const soumettre = async () => {
     setErreur("");
+    setErreursChamps(AUCUNE_ERREUR.parChamp);
     setChargement(true);
     try {
       const reponse = await api.post<{
@@ -36,7 +40,11 @@ export function ConnexionAgentPage() {
       connecterAgent(reponse.agent, reponse.accessToken, reponse.refreshToken);
       naviguer("/agent", { replace: true });
     } catch (err) {
-      setErreur(err instanceof ErreurApi ? err.message : t.commun.erreurReseau);
+      // Une erreur de champ du serveur se pose sous le champ, le reste
+      // (identifiants invalides, réseau) reste dans le bandeau.
+      const erreurs = repartirErreurs(err, t.commun.erreurReseau);
+      setErreursChamps(erreurs.parChamp);
+      setErreur(erreurs.global);
     } finally {
       setChargement(false);
     }
@@ -56,6 +64,7 @@ export function ConnexionAgentPage() {
 
         <div className="space-y-4 rounded-2xl bg-white p-5 shadow-xl">
           <InputField label={t.auth.email} type="email" autoComplete="username"
+            erreur={erreursChamps.email}
             value={email} onChange={(e) => setEmail(e.target.value)} obligatoire />
 
           {/* Champ mot de passe avec bouton de visibilité */}
@@ -68,7 +77,8 @@ export function ConnexionAgentPage() {
                 autoComplete="current-password" value={motDePasse}
                 onChange={(e) => setMotDePasse(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") void soumettre(); }}
-                className="w-full rounded-xl border border-bordure bg-white px-3.5 py-2.5 pr-10 text-sm text-navy outline-none transition-colors placeholder:text-ardoise/70 focus:border-navy-light focus:ring-2 focus:ring-navy-light/20"
+                aria-invalid={Boolean(erreursChamps.password)}
+                className={`w-full rounded-xl border bg-white px-3.5 py-2.5 pr-10 text-sm text-navy outline-none transition-colors placeholder:text-ardoise/70 focus:border-navy-light focus:ring-2 focus:ring-navy-light/20 ${erreursChamps.password ? "border-erreur" : "border-bordure"}`}
               />
               <button type="button"
                 onClick={() => setMotDePasseVisible((p) => !p)}
@@ -77,6 +87,9 @@ export function ConnexionAgentPage() {
                 <Icone nom={motDePasseVisible ? "oeilFerme" : "oeilOuvert"} taille={18} />
               </button>
             </div>
+            {erreursChamps.password && (
+              <p className="text-xs font-medium text-erreur">{erreursChamps.password}</p>
+            )}
           </div>
 
           {erreur && <Alerte ton="erreur">{erreur}</Alerte>}
