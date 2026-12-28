@@ -7,7 +7,8 @@
 // ============================================
 import { useEffect, useState } from "react";
 import { t } from "../../i18n/index.js";
-import { api, ErreurApi } from "../../lib/apiClient.js";
+import { api } from "../../lib/apiClient.js";
+import { repartirErreurs, AUCUNE_ERREUR } from "../../lib/erreursFormulaire.js";
 import { useAuthStore } from "../../stores/authStore.js";
 import { useReferentielStore } from "../../stores/referentielStore.js";
 import { Card } from "../../components/atoms/Card.js";
@@ -82,6 +83,8 @@ export function ProfilPage() {
   const [editionOuverte, setEditionOuverte] = useState(false);
   const [message, setMessage] = useState("");
   const [erreur, setErreur] = useState("");
+  // Erreurs de validation du serveur rattachées à leur champ
+  const [erreursChamps, setErreursChamps] = useState(AUCUNE_ERREUR.parChamp);
   const [envoi, setEnvoi] = useState(false);
 
   // Carte professionnelle vérifiable, servie par l'API.
@@ -118,6 +121,7 @@ export function ProfilPage() {
 
   async function enregistrer() {
     setErreur("");
+    setErreursChamps(AUCUNE_ERREUR.parChamp);
     setMessage("");
     setEnvoi(true);
     try {
@@ -129,7 +133,11 @@ export function ProfilPage() {
       setMessage(t.commun.enregistrer);
       setEditionOuverte(false);
     } catch (err) {
-      setErreur(err instanceof ErreurApi ? err.message : t.commun.erreurReseau);
+      // Une erreur de champ du serveur se pose sous le champ ; le reste
+      // (réseau, règle métier) reste dans le bandeau.
+      const erreurs = repartirErreurs(err, t.commun.erreurReseau);
+      setErreursChamps(erreurs.parChamp);
+      setErreur(erreurs.global);
     } finally {
       setEnvoi(false);
     }
@@ -145,7 +153,8 @@ export function ProfilPage() {
       });
       majMarin(actualise);
     } catch (err) {
-      setErreur(err instanceof ErreurApi ? err.message : t.commun.erreurReseau);
+      // Bascule sans champ de formulaire : l'erreur reste globale.
+      setErreur(repartirErreurs(err, t.commun.erreurReseau).global);
     }
   }
 
@@ -226,6 +235,7 @@ export function ProfilPage() {
             <InputField
               label={t.inscription.emailFacultatif}
               type="email"
+              erreur={erreursChamps.email}
               value={email}
               onChange={function (evenement) {
                 setEmail(evenement.target.value);
@@ -234,6 +244,7 @@ export function ProfilPage() {
 
             <SelectField
               label={t.profil.fonction}
+              erreur={erreursChamps.fonctionId}
               value={fonctionId}
               onChange={function (evenement) {
                 setFonctionId(evenement.target.value);

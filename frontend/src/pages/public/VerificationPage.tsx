@@ -8,7 +8,8 @@
 // ============================================
 import { useEffect, useState } from "react";
 import { t } from "../../i18n/index.js";
-import { api, ErreurApi } from "../../lib/apiClient.js";
+import { api } from "../../lib/apiClient.js";
+import { repartirErreurs, AUCUNE_ERREUR } from "../../lib/erreursFormulaire.js";
 import { Card } from "../../components/atoms/Card.js";
 import { Button } from "../../components/atoms/Button.js";
 import { InputField } from "../../components/atoms/Field.js";
@@ -19,12 +20,15 @@ export const VerificationPage = () => {
   const [code, setCode] = useState("");
   const [resultat, setResultat] = useState<ResultatVerification | null>(null);
   const [erreur, setErreur] = useState("");
+  // Erreurs de validation du serveur rattachées à leur champ
+  const [erreursChamps, setErreursChamps] = useState(AUCUNE_ERREUR.parChamp);
   const [chargement, setChargement] = useState(false);
 
   const verifier = async (valeur?: string) => {
     const codeEffectif = (valeur ?? code).trim().toUpperCase();
     if (!codeEffectif) return;
     setErreur("");
+    setErreursChamps(AUCUNE_ERREUR.parChamp);
     setResultat(null);
     setChargement(true);
     try {
@@ -35,7 +39,11 @@ export const VerificationPage = () => {
         ),
       );
     } catch (err) {
-      setErreur(err instanceof ErreurApi ? err.message : t.commun.erreurReseau);
+      // Une erreur de champ du serveur se pose sous le champ, le reste
+      // (code introuvable, réseau) reste dans le bandeau.
+      const erreurs = repartirErreurs(err, t.commun.erreurReseau);
+      setErreursChamps(erreurs.parChamp);
+      setErreur(erreurs.global);
     } finally {
       setChargement(false);
     }
@@ -67,6 +75,7 @@ export const VerificationPage = () => {
         <Card className="space-y-4">
           <InputField
             label={t.verification.codeSaisie}
+            erreur={erreursChamps.code}
             value={code}
             onChange={(evenement) => setCode(evenement.target.value.toUpperCase())}
             onKeyDown={(evenement) => {
