@@ -39,6 +39,15 @@ export const PLANIFICATEUR = {
   // Drainage des suppressions de pièces : fréquent, une pièce d'identité
   // résiduelle dans le stockage ne doit pas attendre la nuit
   NETTOYAGE_STOCKAGE_MS: 15 * 60 * 1000,
+  // Relance des notifications non lues : une fois par jour suffit
+  RAPPEL_NON_LU_MS: 24 * 60 * 60 * 1000,
+} as const;
+
+// Paramètres métier de la relance des notifications non lues.
+export const RAPPELS = {
+  // Âge d'un message non lu avant relance par courriel. Sept jours laissent
+  // le temps de lire sans laisser un message important se perdre.
+  DELAI_NON_LU_MS: 7 * 24 * 60 * 60 * 1000,
 } as const;
 
 // Préfixe du flux temps réel. Déclaré ici parce que deux couches en ont

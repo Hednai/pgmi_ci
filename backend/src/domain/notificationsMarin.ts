@@ -82,3 +82,38 @@ export const regrouperNotifications = (lignes: LigneNotification[]): MessageMari
 
 export const compterNonLus = (messages: MessageMarin[]): number =>
   messages.filter((message) => !message.lu).length;
+
+// Préfixe ajouté au contenu d'un message relancé. Il distingue le rappel du
+// message d'origine dans le centre de notifications, et sert de clé de
+// déduplication : un contenu de rappel déjà présent interdit une seconde
+// relance du même message.
+export const PREFIXE_RAPPEL = "Rappel. ";
+
+// Contenu du rappel correspondant à un message d'origine.
+export const contenuRappel = (contenu: string): string => `${PREFIXE_RAPPEL}${contenu}`;
+
+export interface OptionsRappel {
+  // Instant de référence du scan.
+  maintenant: Date;
+  // Âge minimal, en millisecondes, d'un message non lu avant relance.
+  delaiMs: number;
+  // Contenus des rappels déjà envoyés, pour ne pas relancer deux fois.
+  rappelsDejaEnvoyes: ReadonlySet<string>;
+}
+
+// Parmi des messages déjà regroupés, ceux à relancer : non lus, assez anciens,
+// et pas encore relancés. Les messages de rappel eux-mêmes n'ont pas à être
+// écartés ici : la requête qui alimente `messages` les exclut en amont, un
+// rappel ne se relance donc jamais.
+export const messagesARelancer = (
+  messages: MessageMarin[],
+  options: OptionsRappel,
+): MessageMarin[] => {
+  const seuil = options.maintenant.getTime() - options.delaiMs;
+  return messages.filter(
+    (message) =>
+      !message.lu &&
+      message.creeLe.getTime() <= seuil &&
+      !options.rappelsDejaEnvoyes.has(contenuRappel(message.contenu)),
+  );
+};

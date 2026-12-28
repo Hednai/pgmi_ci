@@ -43,6 +43,8 @@ export const NOTIFICATION_EVENT = {
   TRAINING_WAITING_QUORUM: "TRAINING_WAITING_QUORUM",
   TRAINING_SCHEDULED: "TRAINING_SCHEDULED",
   TRAINING_RESULT: "TRAINING_RESULT",
+  // Relance d'une notification restée non lue (ticket 42)
+  REMINDER_UNREAD: "REMINDER_UNREAD",
 } as const;
 export type NotificationEvent =
   (typeof NOTIFICATION_EVENT)[keyof typeof NOTIFICATION_EVENT];

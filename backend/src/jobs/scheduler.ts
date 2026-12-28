@@ -15,6 +15,7 @@ import { logger } from "../lib/logger.js";
 import { PLANIFICATEUR } from "../config/constants.js";
 import { executerScanExpiration } from "./expiryScan.job.js";
 import { executerNettoyageStockage } from "./nettoyageStockage.job.js";
+import { executerRappelNonLu } from "./rappelNonLu.job.js";
 
 interface TravailPeriodique {
   nom: string;
@@ -34,6 +35,11 @@ const TRAVAUX: readonly TravailPeriodique[] = [
     nom: "nettoyage-stockage",
     intervalleMs: PLANIFICATEUR.NETTOYAGE_STOCKAGE_MS,
     executer: executerNettoyageStockage,
+  },
+  {
+    nom: "rappel-non-lu",
+    intervalleMs: PLANIFICATEUR.RAPPEL_NON_LU_MS,
+    executer: executerRappelNonLu,
   },
 ];
 
