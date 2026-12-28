@@ -13,6 +13,7 @@ import { api } from "../../lib/apiClient.js";
 import { Card, SectionTitre } from "../../components/atoms/Card.js";
 import { Alerte, ChargementPage } from "../../components/atoms/Feedback.js";
 import { BadgeStatut } from "../../components/atoms/Badge.js";
+import { DemandePiecesMarin } from "../../components/molecules/DemandePiecesMarin.js";
 import { Icone } from "../../components/atoms/Icone.js";
 import type { NomIcone } from "../../components/atoms/Icone.js";
 import { dateCourte } from "../../lib/format.js";
@@ -148,6 +149,14 @@ export function AccueilPage() {
         <Alerte ton="alerte" titre={t.tableauBordMarin.dossierEnAttente}>
           {t.tableauBordMarin.dossierEnAttenteDetail}
         </Alerte>
+      )}
+
+      {/* Pièces demandées par la DGAM : action prioritaire, placée en tête */}
+      {marin.pieceRequestMessage && (
+        <DemandePiecesMarin
+          message={marin.pieceRequestMessage}
+          demandeeLe={marin.pieceRequestedAt}
+        />
       )}
 
       {/* Échéances proches, triées par urgence côté serveur */}

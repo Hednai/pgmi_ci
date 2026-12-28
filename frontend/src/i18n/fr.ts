@@ -156,6 +156,17 @@ export const fr = {
     joursRestants: "restants",
   },
 
+  demandePieces: {
+    titre: "Pièces demandées par la DGAM",
+    intro:
+      "La DGAM vous demande des pièces complémentaires pour votre dossier. Le dépôt est gratuit.",
+    demandeeLe: "Demandée le",
+    aucunePiece: "Aucune pièce déposée pour l'instant.",
+    deposeeLe: "Déposée le",
+    ajouterFichier: "Ajouter un fichier",
+    contraintes: "Formats : {formats}. Taille maximale : {taille}.",
+  },
+
   documents: {
     titre: "Mes documents",
     ajouter: "Ajouter un document",
