@@ -514,6 +514,12 @@ export const fr = {
       "Un document valide de ce type existe déjà. Le vérifier remplacera l'ancien.",
     activerDossier: "Activer le dossier",
     pieceVerifiee: "Pièce d'identité vérifiée",
+    pieceVerifieeAide:
+      "Numéro déclaré par le marin à l'inscription. Corrigez-le s'il ne correspond pas à la pièce présentée.",
+    pieceVerifieeAideVide:
+      "Aucun numéro déclaré au dossier. Saisissez celui de la pièce présentée au guichet.",
+    pieceVerifieeRequise:
+      "Renseignez la pièce vérifiée, au moins 3 caractères, pour activer le dossier.",
     matriculeAttribue: "Matricule attribué",
     encaisser: "Encaisser au guichet",
     aucuneDemande: "Aucune demande dans cette file.",
@@ -536,6 +542,7 @@ export const fr = {
     documentsDuMarin: "Documents déposés",
     serviceMerDuMarin: "Service en mer",
     aucunDocument: "Aucun document dans ce dossier.",
+    versionsArchivees: "version(s) précédente(s) au dossier",
     aucunEmbarquement: "Aucun embarquement déclaré.",
     chargementDossier: "Ouverture du dossier…",
     prendreEnCharge: "Prendre en charge et instruire",
