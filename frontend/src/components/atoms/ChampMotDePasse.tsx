@@ -3,13 +3,14 @@
 // Champ mot de passe avec bascule afficher/masquer.
 // Partagé par la connexion marin, l'inscription et la réinitialisation.
 // ============================================
-import { useState } from "react";
+import { useId, useState } from "react";
 import { t } from "../../i18n/index.js";
 import { Icone } from "./Icone.js";
 
 interface ProprietesChampMotDePasse {
   label: string;
   aide?: string;
+  erreur?: string;
   value: string;
   autoComplete?: string;
   obligatoire?: boolean;
@@ -20,6 +21,7 @@ interface ProprietesChampMotDePasse {
 export function ChampMotDePasse({
   label,
   aide,
+  erreur,
   value,
   autoComplete,
   obligatoire,
@@ -27,20 +29,26 @@ export function ChampMotDePasse({
   onKeyDown,
 }: ProprietesChampMotDePasse) {
   const [visible, setVisible] = useState(false);
+  // Libellé associé au champ par un identifiant unique, comme dans Field.tsx :
+  // cliquer le libellé cible le champ et le lecteur d'écran l'annonce.
+  const identifiant = useId();
 
   return (
     <div>
-      <label className="text-sm font-semibold text-navy">
+      <label htmlFor={identifiant} className="text-sm font-semibold text-navy">
         {label} {obligatoire && <span className="text-erreur">*</span>}
       </label>
 
-      <div className="mt-1.5 flex items-center gap-2 rounded-xl bg-fond px-3.5 py-3">
+      {/* Bordure rouge en cas d'erreur, alignée sur InputField */}
+      <div className={`mt-1.5 flex items-center gap-2 rounded-xl bg-fond px-3.5 py-3 ${erreur ? "border border-erreur" : ""}`}>
         <input
+          id={identifiant}
           type={visible ? "text" : "password"}
           autoComplete={autoComplete}
           value={value}
           onChange={onChange}
           onKeyDown={onKeyDown}
+          aria-invalid={Boolean(erreur)}
           className="w-full bg-transparent text-sm font-medium text-navy outline-none"
         />
         <button
@@ -58,7 +66,9 @@ export function ChampMotDePasse({
         </button>
       </div>
 
-      {aide && <p className="mt-1.5 text-xs text-ardoise">{aide}</p>}
+      {/* L'aide s'efface au profit de l'erreur quand il y en a une */}
+      {aide && !erreur && <p className="mt-1.5 text-xs text-ardoise">{aide}</p>}
+      {erreur && <p className="mt-1.5 text-xs font-medium text-erreur">{erreur}</p>}
     </div>
   );
 }
