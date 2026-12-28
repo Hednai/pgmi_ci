@@ -532,6 +532,11 @@ export const fr = {
     pieceVerifieeRequise:
       "Renseignez la pièce vérifiée, au moins 3 caractères, pour activer le dossier.",
     matriculeAttribue: "Matricule attribué",
+    suspendreDossier: "Suspendre le dossier",
+    motifSuspension: "Motif de la suspension",
+    motifSuspensionAide: "La suspension est réversible : le dossier pourra être réactivé ensuite.",
+    motifSuspensionPlaceholder: "Motif de la suspension…",
+    motifSuspensionRequis: "Un motif d'au moins 5 caractères est obligatoire.",
     encaisser: "Encaisser au guichet",
     aucuneDemande: "Aucune demande dans cette file.",
     soumisePar: "Soumise par",
