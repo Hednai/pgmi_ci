@@ -149,3 +149,18 @@ export const MAX_JSON_BODY_UPLOAD = `${Math.ceil(MAX_UPLOAD_BYTES * 1.37)}b`;
 
 // Plafond JSON pour les routes de demande avec pièces jointes multiples
 export const MAX_JSON_BODY_DEMANDE = `${Math.ceil(MAX_UPLOAD_BYTES * 1.37 * MAX_ATTACHMENTS_PER_REQUEST)}b`;
+
+// Pièces d'une demande que l'agent n'a pas encore ouvertes, obtenues en
+// retranchant les chemins déjà tracés en lecture des chemins déposés.
+// Les deux listes portent des chemins de stockage, jamais des URL signées :
+// la comparaison est exacte.
+export const piecesNonConsultees = (
+  piecesDeposees: string[],
+  piecesLues: string[],
+): string[] => {
+  const lues = new Set(piecesLues);
+
+  return piecesDeposees.filter(function (chemin) {
+    return !lues.has(chemin);
+  });
+};
