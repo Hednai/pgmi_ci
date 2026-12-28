@@ -26,6 +26,10 @@ const FILTRES = [
   { valeur: "AWAITING_PAYMENT", libelle: t.demandes.statut.AWAITING_PAYMENT },
 ];
 
+// Longueur minimale d'un motif écrit, partagée par les gestes qui l'exigent
+// (demande de pièces, rejet) et par le message qui explique le blocage.
+const MOTIF_MIN = 5;
+
 export function DemandesAgentPage() {
   const [resultat, setResultat] = useState<Pagine<Demande> | null>(null);
   const [filtre, setFiltre] = useState("");
@@ -72,11 +76,23 @@ export function DemandesAgentPage() {
     }
   };
 
+  // Ouvrir un dossier repart d'un panneau propre : le motif saisi et le
+  // bandeau d'erreur d'un dossier ne suivent pas sur le dossier suivant.
+  const ouvrirDossier = (demande: Demande) => {
+    setSelection(demande);
+    setMotif("");
+    setErreur("");
+  };
+
   if (!resultat) return <ChargementPage />;
 
   // Gestes ouverts sur le dossier sélectionné, déduits de la matrice de
   // transitions du serveur plutôt que de listes tenues à la main ici.
   const actions = selection ? actionsAgent(selection) : null;
+
+  // Deux gestes (demande de pièces, rejet) exigent un motif assez long :
+  // tant qu'il manque, les boutons restent inactifs et la raison s'affiche.
+  const motifTropCourt = motif.trim().length < MOTIF_MIN;
 
   return (
     <div>
@@ -100,7 +116,7 @@ export function DemandesAgentPage() {
               <tbody className="divide-y divide-bordure">
                 {resultat.items.map(function afficherLigne(demande) {
                   return (
-                    <tr key={demande.id} onClick={function () { setSelection(demande); }}
+                    <tr key={demande.id} onClick={function () { ouvrirDossier(demande); }}
                       className="cursor-pointer transition-colors hover:bg-fond">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2.5">
@@ -178,6 +194,12 @@ export function DemandesAgentPage() {
               {libelle(t.agent.prochaineEtapeAgent, selection.status)}
             </Alerte>
 
+            {/* La condition du motif se lit juste au-dessus des boutons : les
+                deux gestes qui l'exigent restent inactifs tant qu'il manque. */}
+            {!actions.clos && motifTropCourt && (actions.demanderComplement || actions.rejeter) && (
+              <p className="text-[11px] text-ardoise">{t.agent.motifRequisPourGestes}</p>
+            )}
+
             {actions.clos ? (
               <Alerte ton="info">{t.agent.etapeBloquee}</Alerte>
             ) : (
@@ -192,13 +214,13 @@ export function DemandesAgentPage() {
                   </Button>
                 )}
                 {actions.demanderComplement && (
-                  <Button variante="discret" chargement={action} disabled={motif.trim().length < 5}
+                  <Button variante="discret" chargement={action} disabled={motifTropCourt}
                     onClick={() => executer("complement", { message: motif })}>
                     {t.agent.demanderPieces}
                   </Button>
                 )}
                 {actions.rejeter && (
-                  <Button variante="danger" chargement={action} disabled={motif.trim().length < 5}
+                  <Button variante="danger" chargement={action} disabled={motifTropCourt}
                     onClick={() => executer("rejet", { reason: motif })}>
                     {t.agent.rejeter}
                   </Button>

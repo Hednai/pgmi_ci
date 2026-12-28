@@ -516,6 +516,7 @@ export const fr = {
       "Le marin est informé qu'il peut corriger ses pièces sans nouveaux frais, ou se présenter au bureau avec ses justificatifs.",
     motifRejet: "Motif du rejet",
     motifObligatoire: "Un rejet exige un motif écrit.",
+    motifRequisPourGestes: "Renseignez un motif pour demander des pièces ou rejeter la demande.",
     piecesAttendues: "Pièces attendues",
     verifier: "Vérifier",
     methodeVerification: "Méthode de vérification",
