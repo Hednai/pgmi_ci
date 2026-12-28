@@ -19,6 +19,7 @@ import { useQrCode } from "../../hooks/useQrCode.js";
 import { useFluxTempsReel } from "../../hooks/useFluxTempsReel.js";
 import { EVENEMENTS_ECRAN } from "../../lib/evenements.js";
 import { dateCourte } from "../../lib/format.js";
+import { regrouperVersions } from "../../lib/documents.js";
 import type { DocumentMaritime } from "../../types/api.js";
 
 interface DonneesQr {
@@ -100,44 +101,11 @@ export function DocumentsPage() {
   });
 
   // Un renouvellement approuvé laisse l'ancien document en base au statut
-  // REPLACED, en pointant vers son remplaçant. Affichés côte à côte, les
-  // deux se ressemblent et rien ne dit lequel fait foi. La version courante
-  // est donc seule dans la liste, les précédentes se déplient sous elle.
+  // REPLACED, en pointant vers son remplaçant. Le regroupement vit dans
+  // lib/documents.ts : l'écran agent liste le même dossier et doit appliquer
+  // exactement la même règle d'affichage.
   const { courants, versionsParDocument } = useMemo(function regrouper() {
-    const tous = documents ?? [];
-    const parId = new Map(tous.map(function (document) { return [document.id, document]; }));
-
-    const remplaces = tous.filter(function (document) {
-      return document.status === "REPLACED" && document.replacedById
-        && parId.has(document.replacedById);
-    });
-
-    // Index inverse : à quel document chaque version remplacée se rattache.
-    const precedentDe = new Map<string, DocumentMaritime[]>();
-    remplaces.forEach(function (ancien) {
-      const cible = ancien.replacedById as string;
-      const liste = precedentDe.get(cible);
-      if (liste) { liste.push(ancien); } else { precedentDe.set(cible, [ancien]); }
-    });
-
-    // Chaîne complète : un remplaçant peut lui-même avoir été remplacé.
-    const chaine = (documentId: string): DocumentMaritime[] => {
-      const directs = precedentDe.get(documentId) ?? [];
-      return directs.flatMap(function (ancien) { return [ancien, ...chaine(ancien.id)]; });
-    };
-
-    const idsRemplaces = new Set(remplaces.map(function (document) { return document.id; }));
-    // Une version remplacée dont le remplaçant est introuvable reste
-    // affichée : mieux vaut un doublon qu'un document disparu.
-    const visibles = tous.filter(function (document) { return !idsRemplaces.has(document.id); });
-
-    const versions = new Map<string, DocumentMaritime[]>();
-    visibles.forEach(function (document) {
-      const precedentes = chaine(document.id);
-      if (precedentes.length > 0) versions.set(document.id, precedentes);
-    });
-
-    return { courants: visibles, versionsParDocument: versions };
+    return regrouperVersions(documents ?? []);
   }, [documents]);
 
   const documentsAffiches = useMemo(function filtrerDocuments() {
@@ -260,6 +228,9 @@ export function DocumentsPage() {
             const jours = document.joursRestants;
             const urgent = typeof jours === "number" && jours >= 0 && jours <= SEUIL_ALERTE_JOURS;
             const verifie = statut === "VERIFIED" || statut === "OFFICIAL_DIGITAL";
+            // Un document remplacé ou rejeté ne fait pas foi : le marin peut le
+            // retirer de sa liste. Un document en vigueur ou en attente reste.
+            const retirable = statut === "REJECTED" || statut === "REPLACED";
             const versions = versionsParDocument.get(document.id) ?? [];
             const deplie = historiqueOuvert === document.id;
 
@@ -332,6 +303,19 @@ export function DocumentsPage() {
                     <div className="mt-2.5">
                       <PieceJointe fileUrl={document.fileUrl} nom={`${document.certificateType.code}.pdf`} libelleLien={t.documents.fichier} />
                     </div>
+                  )}
+
+                  {/* Retire de la liste du marin un document remplacé ou rejeté,
+                      sans toucher au registre (suppression douce). */}
+                  {retirable && (
+                    <button
+                      type="button"
+                      onClick={function () { void retirerDeLaListe(document.id); }}
+                      className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-ardoise transition-colors hover:text-erreur hover:underline"
+                    >
+                      <Icone nom="manquant" taille={12} />
+                      {t.documents.retirerDeLaListe}
+                    </button>
                   )}
 
                   {/* Versions remplacées de ce même certificat, repliées par

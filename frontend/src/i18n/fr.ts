@@ -536,6 +536,7 @@ export const fr = {
     documentsDuMarin: "Documents déposés",
     serviceMerDuMarin: "Service en mer",
     aucunDocument: "Aucun document dans ce dossier.",
+    versionsArchivees: "version(s) précédente(s) au dossier",
     aucunEmbarquement: "Aucun embarquement déclaré.",
     chargementDossier: "Ouverture du dossier…",
     prendreEnCharge: "Prendre en charge et instruire",

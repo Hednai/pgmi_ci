@@ -11,7 +11,7 @@
 // ne proposait que l'activation, et l'agent devait décider sans voir une
 // seule pièce du dossier qu'il validait.
 // ============================================
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { t, libelle } from "../../i18n/index.js";
 import { api, ErreurApi } from "../../lib/apiClient.js";
 import { Card, EtatVide } from "../../components/atoms/Card.js";
@@ -25,6 +25,7 @@ import { PieceJointe } from "../../components/molecules/PieceJointe.js";
 import { useFluxTempsReel } from "../../hooks/useFluxTempsReel.js";
 import { EVENEMENTS_ECRAN } from "../../lib/evenements.js";
 import { dateCourte, initiales } from "../../lib/format.js";
+import { regrouperVersions } from "../../lib/documents.js";
 import type {
   DocumentMaritime,
   DossierServiceMer,
@@ -50,6 +51,12 @@ export function MarinsAgentPage() {
   // Dossier du marin sélectionné. Nul pendant le chargement.
   const [documents, setDocuments] = useState<DocumentMaritime[] | null>(null);
   const [serviceMer, setServiceMer] = useState<DossierServiceMer | null>(null);
+
+  // Versions remplacées repliées sous le document en vigueur, exactement
+  // comme sur l'écran du marin : la règle d'affichage est partagée.
+  const dossierDocumentaire = useMemo(function regrouper() {
+    return regrouperVersions(documents ?? []);
+  }, [documents]);
 
   const charger = async () => {
     const parametres = new URLSearchParams();
@@ -217,10 +224,11 @@ export function MarinsAgentPage() {
               <h3 className="text-sm font-semibold text-navy">{t.agent.documentsDuMarin}</h3>
               {documents === null ? (
                 <p className="text-xs text-ardoise">{t.agent.chargementDossier}</p>
-              ) : documents.length === 0 ? (
+              ) : dossierDocumentaire.courants.length === 0 ? (
                 <p className="text-xs text-ardoise">{t.agent.aucunDocument}</p>
               ) : (
-                documents.map(function afficherDocument(document) {
+                dossierDocumentaire.courants.map(function afficherDocument(document) {
+                  const versions = dossierDocumentaire.versionsParDocument.get(document.id) ?? [];
                   return (
                     <div key={document.id} className="rounded-lg border border-bordure p-3">
                       <div className="flex items-start justify-between gap-2">
@@ -231,6 +239,14 @@ export function MarinsAgentPage() {
                       <p className="matricule mt-0.5 text-[11px] text-ardoise">
                         {document.number ?? "\u2014"}, {t.documents.expireLe} {dateCourte(document.expiryDate)}
                       </p>
+                      {/* Les exemplaires retirés ne s'affichent plus à côté du
+                          document en vigueur : seul leur nombre est rappelé,
+                          pour que l'agent sache qu'un historique existe. */}
+                      {versions.length > 0 && (
+                        <p className="mt-0.5 text-[11px] text-ardoise">
+                          {versions.length} {t.agent.versionsArchivees}
+                        </p>
+                      )}
                       <div className="mt-1.5">
                         <PieceJointe fileUrl={document.fileUrl}
                           nom={`${document.certificateType.code}-${document.number ?? document.id}`}
