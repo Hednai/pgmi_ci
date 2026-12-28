@@ -365,6 +365,9 @@ export function DocumentsPage() {
                                 <p className="mt-0.5 text-[10px] text-ardoise">
                                   {t.documents.expireLe} {dateCourte(ancienne.expiryDate)}
                                 </p>
+                                <p className="mt-0.5 text-[10px] text-ardoise">
+                                  {t.documents.deposeLe} {dateCourte(ancienne.createdAt)}
+                                </p>
                                 {/* Rappel porté sur chaque exemplaire remplacé, et pas
                                     seulement en bas de la liste. */}
                                 <p className="mt-0.5 text-[10px] font-semibold text-ardoise">

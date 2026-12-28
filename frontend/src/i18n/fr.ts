@@ -185,6 +185,7 @@ export const fr = {
     versionRemplacee: "Cette version a été remplacée. Elle n'est plus opposable à un contrôle.",
     ancienRemplace: "Ancien, un document plus récent est en vigueur.",
     retirerDeLaListe: "Retirer de ma liste",
+    deposeLe: "Déposé le",
     statut: {
       SCANNED: "En attente de vérification",
       DIGITIZED: "Numérisé, non vérifié",
