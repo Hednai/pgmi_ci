@@ -23,5 +23,4 @@ export interface MoyensPaiement {
   canaux: string[];
   operateurs: string[];
   modeBacASable: boolean;
-  guichet: string;
 }

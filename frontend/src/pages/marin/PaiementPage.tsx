@@ -263,9 +263,7 @@ export function PaiementPage() {
           </Card>
         )}
 
-        {/* Consigne de règlement au guichet. Le champ moyens.guichet porte
-            le code du canal servi par l'API, pas une phrase : il ne doit pas
-            être affiché au marin. */}
+        {/* Consigne de règlement au guichet : texte fixe affiché au marin. */}
         {guichetSelectionne && (
           <Alerte ton="info" titre={t.paiement.guichet}>
             {t.paiement.guichetDetail}
