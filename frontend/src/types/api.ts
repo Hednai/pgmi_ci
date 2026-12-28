@@ -112,6 +112,9 @@ export interface Marin {
   // Nuls tant qu'aucune demande n'est en cours.
   pieceRequestMessage: string | null;
   pieceRequestedAt: string | null;
+  // Suspension en cours, relue du journal côté serveur (ticket 103).
+  // Nulle si le dossier n'est pas suspendu.
+  suspension: { suspendedAt: string; suspensionReason: string } | null;
 }
 
 // Pièce complémentaire déposée par le marin en réponse à une demande de

@@ -52,6 +52,33 @@ export const obtenirMarin = async (marinId: string) => {
   return marin;
 };
 
+// Dernière suspension d'un marin, relue du journal d'audit (ticket 103).
+// La date et le motif ne sont stockés nulle part sur le dossier : ils vivent
+// dans la trace MARIN_SUSPEND. Renvoie null si le marin n'a jamais été
+// suspendu. Le lecteur décide d'afficher ou non selon le statut courant.
+export const obtenirSuspensionMarin = async (marinId: string) => {
+  const trace = await prisma.auditLog.findFirst({
+    where: { action: AUDIT_ACTION.MARIN_SUSPEND, targetId: marinId },
+    orderBy: { createdAt: "desc" },
+    select: { createdAt: true, metadata: true },
+  });
+  if (!trace) return null;
+
+  // La métadonnée est stockée en chaîne JSON : on la relit prudemment, une
+  // trace illisible ne doit pas priver l'agent de la date de suspension.
+  let motif = "";
+  if (trace.metadata) {
+    try {
+      const donnees = JSON.parse(trace.metadata) as { motif?: unknown };
+      if (typeof donnees.motif === "string") motif = donnees.motif;
+    } catch {
+      motif = "";
+    }
+  }
+
+  return { suspendedAt: trace.createdAt, suspensionReason: motif };
+};
+
 // Carte professionnelle vérifiable du marin.
 //
 // Le contenu du QR vient du serveur et non de l'écran : c'est l'adresse de
