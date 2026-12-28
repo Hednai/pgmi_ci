@@ -22,7 +22,8 @@ import type { RequestStatus, SubmittedByRole } from "../../domain/status.js";
 import { ARSTM_ROLES, DGAM_DECISION_ROLES } from "../../domain/roles.js";
 import type { AgentRole } from "../../domain/roles.js";
 import { genererReferenceDemande } from "../../utils/reference.js";
-import { instructionAutorisee } from "../../domain/rules.js";
+import { instructionAutorisee, piecesNonConsultees } from "../../domain/rules.js";
+import { STOCKAGE } from "../../config/constants.js";
 import { logAction, AUDIT_ACTION } from "../../utils/auditLog.js";
 import { lirePagination, construireReponse } from "../../utils/pagination.js";
 import {
@@ -524,7 +525,12 @@ export const approuverDemande = async (
 ) => {
   const demande = await prisma.renewalRequest.findUnique({
     where: { id: requestId },
-    include: { certificateType: true, payments: true },
+    // Les pièces sont chargées ici pour la garde de consultation plus bas
+    include: {
+      certificateType: true,
+      payments: true,
+      attachments: { select: { fileUrl: true } },
+    },
   });
   if (!demande) throw new NotFoundError("Demande introuvable.");
 
@@ -545,6 +551,42 @@ export const approuverDemande = async (
   if (demande.feeAmount > 0) {
     const paye = demande.payments.some((paiement) => paiement.status === PAYMENT_STATUS.PAID);
     if (!paye) throw new BusinessRuleError("Les frais de dossier ne sont pas réglés.", "R8");
+  }
+
+  // Décision sur pièces : chaque justificatif du dossier doit avoir été
+  // ouvert par l'agent qui approuve. La consultation se relit dans le journal
+  // FILE_READ (R14), sans case à cocher. Une demande sans pièce n'a rien à
+  // consulter et n'est pas bloquée.
+  //
+  // Les chemins stockés portent le préfixe /uploads/, le journal FILE_READ
+  // enregistre le chemin sans préfixe : on aligne les deux avant de comparer.
+  const cheminsDesPieces = demande.attachments.map(function (piece: { fileUrl: string }) {
+    return piece.fileUrl.replace(STOCKAGE.PREFIXE_URL, "");
+  });
+
+  if (cheminsDesPieces.length > 0) {
+    const traces = await prisma.auditLog.findMany({
+      where: {
+        action: AUDIT_ACTION.FILE_READ,
+        actorId: acteur.id,
+        targetId: { in: cheminsDesPieces },
+      },
+      select: { targetId: true },
+    });
+
+    const manquantes = piecesNonConsultees(
+      cheminsDesPieces,
+      traces.map(function (trace: { targetId: string | null }) {
+        return trace.targetId ?? "";
+      }),
+    );
+
+    if (manquantes.length > 0) {
+      throw new BusinessRuleError(
+        `Ouvrez les pièces justificatives avant d'approuver cette demande. ` +
+          `${manquantes.length} sur ${cheminsDesPieces.length} n'a pas été consultée.`,
+      );
+    }
   }
 
   // Seul l'état IN_REVIEW ouvre sur APPROVED. Un agent qui approuve un
