@@ -118,6 +118,17 @@ export interface PieceMarin {
   uploadedAt: string;
 }
 
+// Même pièce vue par l'agent : le fileUrl est exposé pour la consultation du
+// fichier via la route des pièces jointes.
+export interface PieceMarinAgent {
+  id: string;
+  fileName: string;
+  fileUrl: string;
+  mimeType: string;
+  size: number;
+  uploadedAt: string;
+}
+
 // Carte professionnelle vérifiable du marin (GET /api/marins/me/qr).
 // L'adresse encodée dans le QR est produite par le serveur : l'écran ne la
 // reconstruit jamais à partir de son propre domaine.

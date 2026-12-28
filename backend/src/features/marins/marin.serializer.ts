@@ -86,6 +86,25 @@ export const serialiserPieceMarin = (piece: {
   uploadedAt: piece.uploadedAt,
 });
 
+// Pièce complémentaire vue par l'agent : le fileUrl est exposé, car l'agent
+// doit consulter le fichier (route des pièces jointes). Le marin, lui, ne le
+// reçoit pas : il vient de déposer le fichier, il n'a pas à le rouvrir.
+export const serialiserPieceMarinAgent = (piece: {
+  id: string;
+  fileName: string;
+  fileUrl: string;
+  mimeType: string;
+  size: number;
+  uploadedAt: Date;
+}) => ({
+  id: piece.id,
+  fileName: piece.fileName,
+  fileUrl: piece.fileUrl,
+  mimeType: piece.mimeType,
+  size: piece.size,
+  uploadedAt: piece.uploadedAt,
+});
+
 // Version réduite pour les listes agent : pas de données de contact complètes
 export const serialiserMarinResume = (marin: MarinSerialisable) => ({
   id: marin.id,

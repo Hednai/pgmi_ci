@@ -44,6 +44,7 @@ import {
   activer,
   suspendre,
   demanderPieces,
+  piecesMarin,
   inscrireEleve,
   validationsEnAttente,
   mesNotifications,
@@ -136,6 +137,14 @@ marinsRouter.get(
   requireAgent,
   requirePermission(PERMISSION.MARIN_CONSULTER),
   detailMarin,
+);
+
+// Pièces complémentaires déposées par le marin, consultées par l'agent.
+marinsRouter.get(
+  "/:id/pieces",
+  requireAgent,
+  requirePermission(PERMISSION.MARIN_CONSULTER),
+  piecesMarin,
 );
 
 // L'activation et l'attribution du matricule restent DGAM (R1, R20) :

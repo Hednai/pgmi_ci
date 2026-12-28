@@ -9,6 +9,7 @@ import {
   serialiserMarin,
   serialiserMarinResume,
   serialiserPieceMarin,
+  serialiserPieceMarinAgent,
 } from "./marin.serializer.js";
 import {
   obtenirMarin,
@@ -142,6 +143,14 @@ export const deposerMaPiece = asyncHandler(async (req: Request, res: Response) =
 export const retirerMaPiece = asyncHandler(async (req: Request, res: Response) => {
   const pieces = await retirerPieceMarin(acteurCourant(req).id, String(req.params.id));
   res.status(200).json({ success: true, data: pieces.map(serialiserPieceMarin) });
+});
+
+// Consultation par l'agent des pièces complémentaires déposées par un marin.
+// Le fileUrl est exposé ici : l'agent ouvre chaque pièce via la route des
+// pièces jointes, qui contrôle son habilitation.
+export const piecesMarin = asyncHandler(async (req: Request, res: Response) => {
+  const pieces = await listerPiecesMarin(String(req.params.id));
+  res.status(200).json({ success: true, data: pieces.map(serialiserPieceMarinAgent) });
 });
 
 // POST /api/marins/eleves (ARSTM, module C)
