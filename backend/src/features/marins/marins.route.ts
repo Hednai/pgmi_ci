@@ -23,6 +23,8 @@ import {
   activationSchema,
   inscriptionEleveSchema,
   suspensionSchema,
+  demandePiecesSchema,
+  depotPieceSchema,
   photoProfilSchema,
   paginationNotificationsSchema,
 } from "./marins.validation.js";
@@ -34,10 +36,15 @@ import {
   majMesPreferences,
   deposerMaPhoto,
   supprimerMaPhoto,
+  mesPieces,
+  deposerMaPiece,
+  retirerMaPiece,
   rechercher,
   detailMarin,
   activer,
   suspendre,
+  demanderPieces,
+  piecesMarin,
   inscrireEleve,
   validationsEnAttente,
   mesNotifications,
@@ -71,6 +78,13 @@ marinsRouter.post(
   deposerMaPhoto,
 );
 marinsRouter.delete("/me/photo", requireMarin, supprimerMaPhoto);
+
+// Pièces complémentaires déposées par le marin en réponse à une demande de
+// l'agent. Déclarées avant /:id pour ne pas être captées par la route
+// paramétrée des agents.
+marinsRouter.get("/me/pieces", requireMarin, mesPieces);
+marinsRouter.post("/me/pieces", requireMarin, validateBody(depotPieceSchema), deposerMaPiece);
+marinsRouter.delete("/me/pieces/:id", requireMarin, retirerMaPiece);
 
 // Centre de notifications (remarque PGMI-07). Les messages existent en base
 // depuis la mise en service : seule leur lecture manquait. Déclarées avant
@@ -125,6 +139,14 @@ marinsRouter.get(
   detailMarin,
 );
 
+// Pièces complémentaires déposées par le marin, consultées par l'agent.
+marinsRouter.get(
+  "/:id/pieces",
+  requireAgent,
+  requirePermission(PERMISSION.MARIN_CONSULTER),
+  piecesMarin,
+);
+
 // L'activation et l'attribution du matricule restent DGAM (R1, R20) :
 // aucun rôle ARSTM n'est admis ici.
 marinsRouter.post(
@@ -141,6 +163,16 @@ marinsRouter.post(
   requirePermission(PERMISSION.MARIN_SUSPENDRE),
   validateBody(suspensionSchema),
   suspendre,
+);
+
+// Demande de pièces complémentaires au marin. Vaut pour un dossier en attente
+// comme pour un dossier actif : l'agent décide, aucune règle d'enchaînement.
+marinsRouter.post(
+  "/:id/demande-pieces",
+  requireAgent,
+  requirePermission(PERMISSION.MARIN_DEMANDER_PIECES),
+  validateBody(demandePiecesSchema),
+  demanderPieces,
 );
 
 export { marinsRouter };

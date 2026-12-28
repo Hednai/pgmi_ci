@@ -5,7 +5,12 @@
 import type { Request, Response } from "express";
 import { asyncHandler } from "../../utils/asyncHandler.js";
 import { UnauthorizedError } from "../../utils/errors.js";
-import { serialiserMarin, serialiserMarinResume } from "./marin.serializer.js";
+import {
+  serialiserMarin,
+  serialiserMarinResume,
+  serialiserPieceMarin,
+  serialiserPieceMarinAgent,
+} from "./marin.serializer.js";
 import {
   obtenirMarin,
   obtenirSyntheseMarin,
@@ -17,6 +22,10 @@ import {
   listerMarins,
   activerMarin,
   suspendreMarin,
+  demanderPiecesMarin,
+  listerPiecesMarin,
+  deposerPieceMarin,
+  retirerPieceMarin,
   inscrireEleveNavigant,
   listerValidationsEnAttente,
 } from "./marins.service.js";
@@ -108,6 +117,40 @@ export const suspendre = asyncHandler(async (req: Request, res: Response) => {
     acteurCourant(req),
   );
   res.status(200).json({ success: true, data: serialiserMarin(marin) });
+});
+
+export const demanderPieces = asyncHandler(async (req: Request, res: Response) => {
+  const marin = await demanderPiecesMarin(
+    String(req.params.id),
+    req.body.message,
+    acteurCourant(req),
+  );
+  res.status(200).json({ success: true, data: serialiserMarin(marin) });
+});
+
+// ---- Pièces complémentaires déposées par le marin lui-même ----
+
+export const mesPieces = asyncHandler(async (req: Request, res: Response) => {
+  const pieces = await listerPiecesMarin(acteurCourant(req).id);
+  res.status(200).json({ success: true, data: pieces.map(serialiserPieceMarin) });
+});
+
+export const deposerMaPiece = asyncHandler(async (req: Request, res: Response) => {
+  const pieces = await deposerPieceMarin(acteurCourant(req).id, req.body.fichier);
+  res.status(201).json({ success: true, data: pieces.map(serialiserPieceMarin) });
+});
+
+export const retirerMaPiece = asyncHandler(async (req: Request, res: Response) => {
+  const pieces = await retirerPieceMarin(acteurCourant(req).id, String(req.params.id));
+  res.status(200).json({ success: true, data: pieces.map(serialiserPieceMarin) });
+});
+
+// Consultation par l'agent des pièces complémentaires déposées par un marin.
+// Le fileUrl est exposé ici : l'agent ouvre chaque pièce via la route des
+// pièces jointes, qui contrôle son habilitation.
+export const piecesMarin = asyncHandler(async (req: Request, res: Response) => {
+  const pieces = await listerPiecesMarin(String(req.params.id));
+  res.status(200).json({ success: true, data: pieces.map(serialiserPieceMarinAgent) });
 });
 
 // POST /api/marins/eleves (ARSTM, module C)

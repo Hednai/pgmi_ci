@@ -17,7 +17,7 @@ import { api, ErreurApi } from "../../lib/apiClient.js";
 import { Card, EtatVide } from "../../components/atoms/Card.js";
 import { BadgeStatut } from "../../components/atoms/Badge.js";
 import { Button } from "../../components/atoms/Button.js";
-import { InputField } from "../../components/atoms/Field.js";
+import { InputField, TextAreaField } from "../../components/atoms/Field.js";
 import { Alerte, ChargementPage } from "../../components/atoms/Feedback.js";
 import { Icone } from "../../components/atoms/Icone.js";
 import { EnteteAgent, PanneauTraitement } from "../../components/layouts/EnteteAgent.js";
@@ -31,6 +31,7 @@ import type {
   DossierServiceMer,
   Marin,
   MarinResume,
+  PieceMarinAgent,
   Pagine,
 } from "../../types/api.js";
 
@@ -55,6 +56,10 @@ export function MarinsAgentPage() {
   // Fiche complète du marin ouvert : elle porte le numéro de pièce déclaré
   // à l'inscription, que l'agent n'a pas à ressaisir.
   const [fiche, setFiche] = useState<Marin | null>(null);
+  // Pièces complémentaires déposées par le marin, et saisie de la demande.
+  const [piecesMarin, setPiecesMarin] = useState<PieceMarinAgent[] | null>(null);
+  const [messagePieces, setMessagePieces] = useState("");
+  const [envoiDemande, setEnvoiDemande] = useState(false);
 
   // Versions remplacées repliées sous le document en vigueur, exactement
   // comme sur l'écran du marin : la règle d'affichage est partagée.
@@ -91,15 +96,19 @@ export function MarinsAgentPage() {
     setServiceMer(null);
     setFiche(null);
     setControle("");
+    setPiecesMarin(null);
+    setMessagePieces("");
     try {
-      const [listeDocuments, dossier, detail] = await Promise.all([
+      const [listeDocuments, dossier, detail, pieces] = await Promise.all([
         api.get<DocumentMaritime[]>(`/api/documents/marin/${marinId}`),
         api.get<DossierServiceMer>(`/api/sea-service/marin/${marinId}`),
         api.get<Marin>(`/api/marins/${marinId}`),
+        api.get<PieceMarinAgent[]>(`/api/marins/${marinId}/pieces`),
       ]);
       setDocuments(listeDocuments);
       setServiceMer(dossier);
       setFiche(detail);
+      setPiecesMarin(pieces);
       // Le numéro de pièce déclaré par le marin à l'inscription est proposé
       // d'office : l'agent le confronte au document présenté au guichet et
       // le corrige si besoin, au lieu de devoir le retrouver.
@@ -108,6 +117,7 @@ export function MarinsAgentPage() {
       setErreur(err instanceof ErreurApi ? err.message : t.commun.erreurReseau);
       setDocuments([]);
       setServiceMer({ embarquements: [], totaux: { joursVerifies: 0, joursEnAttente: 0, embarquements: 0 } });
+      setPiecesMarin([]);
     }
   }
 
@@ -141,6 +151,23 @@ export function MarinsAgentPage() {
       );
     } finally {
       setAction(false);
+    }
+  };
+
+  // Demander des pièces complémentaires au marin, dossier en attente ou actif.
+  // Le dossier est rechargé pour afficher aussitôt la demande et sa date.
+  const demanderPieces = async () => {
+    if (!selection) return;
+    setErreur("");
+    setEnvoiDemande(true);
+    try {
+      await api.post(`/api/marins/${selection.id}/demande-pieces`, { message: messagePieces });
+      setMessagePieces("");
+      await chargerDossier(selection.id);
+    } catch (err) {
+      setErreur(err instanceof ErreurApi ? err.message : t.commun.erreurReseau);
+    } finally {
+      setEnvoiDemande(false);
     }
   };
 
@@ -236,6 +263,60 @@ export function MarinsAgentPage() {
             ) : (
               <Alerte ton="succes">{t.agent.matriculeAttribue}</Alerte>
             )}
+
+            {/* Pièces complémentaires : demande de l'agent et pièces reçues du
+                marin. Disponible quel que soit le statut, dossier en attente
+                comme actif. */}
+            <section className="space-y-2 border-t border-bordure pt-4">
+              <h3 className="text-sm font-semibold text-navy">{t.agent.piecesComplementaires}</h3>
+
+              {/* Historique daté : la dernière demande en cours, s'il y en a une */}
+              {fiche?.pieceRequestMessage && (
+                <div className="rounded-lg bg-alerte-soft/40 p-3">
+                  <p className="text-[11px] font-semibold text-orange-ci">
+                    {t.agent.piecesDemandeesLe} {dateCourte(fiche.pieceRequestedAt)}
+                  </p>
+                  <p className="mt-1 text-xs text-navy">{fiche.pieceRequestMessage}</p>
+                </div>
+              )}
+
+              {/* Pièces reçues du marin, consultables */}
+              {piecesMarin === null ? (
+                <p className="text-xs text-ardoise">{t.agent.chargementDossier}</p>
+              ) : piecesMarin.length === 0 ? (
+                <p className="text-xs text-ardoise">{t.agent.aucunePieceDeposee}</p>
+              ) : (
+                piecesMarin.map(function afficherPiece(piece) {
+                  return (
+                    <div key={piece.id} className="rounded-lg border border-bordure p-3">
+                      <p className="mb-1 text-[11px] text-ardoise">
+                        {t.agent.deposeeLe} {dateCourte(piece.uploadedAt)}
+                      </p>
+                      <PieceJointe fileUrl={piece.fileUrl} nom={piece.fileName} />
+                    </div>
+                  );
+                })
+              )}
+
+              {/* Demande de pièces : message libre adressé au marin */}
+              <div className="space-y-2 rounded-lg border border-bordure p-3">
+                <TextAreaField
+                  label={t.agent.messagePiecesLabel}
+                  aide={t.agent.messagePiecesAide}
+                  placeholder={t.agent.messagePiecesPlaceholder}
+                  value={messagePieces}
+                  onChange={(e) => setMessagePieces(e.target.value)}
+                  obligatoire
+                />
+                {messagePieces.trim().length < 5 && (
+                  <p className="text-[11px] text-ardoise">{t.agent.messagePiecesRequis}</p>
+                )}
+                <Button pleineLargeur variante="discret" chargement={envoiDemande}
+                  disabled={messagePieces.trim().length < 5} onClick={demanderPieces}>
+                  {t.agent.demanderPieces}
+                </Button>
+              </div>
+            </section>
 
             {/* Documents du dossier, avec le justificatif déposé par le marin */}
             <section className="space-y-2 border-t border-bordure pt-4">

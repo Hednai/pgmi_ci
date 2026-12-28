@@ -447,6 +447,114 @@ export const suspendreMarin = async (marinId: string, motif: string, acteur: Act
   return marin;
 };
 
+// Demande de pièces complémentaires au marin. Vaut pour un dossier en attente
+// d'activation comme pour un dossier actif : l'agent décrit les pièces
+// attendues, le marin est notifié et le dossier conserve son statut. La date
+// de demande est conservée sur le dossier pour l'historique des opérations.
+export const demanderPiecesMarin = async (
+  marinId: string,
+  message: string,
+  acteur: Acteur,
+) => {
+  const marin = await prisma.marin.findUnique({ where: { id: marinId } });
+  if (!marin) throw new NotFoundError("Dossier marin introuvable.");
+
+  const actualise = await prisma.marin.update({
+    where: { id: marinId },
+    data: {
+      pieceRequestMessage: message,
+      pieceRequestedAt: new Date(),
+    },
+    include: INCLUDE_MARIN,
+  });
+
+  await logAction({
+    actorType: "AGENT",
+    actorId: acteur.id,
+    actorLabel: acteur.label,
+    action: AUDIT_ACTION.MARIN_PIECES_REQUESTED,
+    targetType: "Marin",
+    targetId: marinId,
+    metadata: { message, statutMarin: marin.status },
+  });
+
+  // Dépôt gratuit : la demande ne doit pas laisser craindre de nouveaux frais.
+  await notifierMarin({
+    marinId,
+    evenement: NOTIFICATION_EVENT.PIECES_REQUESTED,
+    contenu: `PGMI : la DGAM vous demande des pièces pour votre dossier. ${message} Le dépôt est gratuit.`,
+    forcerSms: true,
+  });
+
+  return actualise;
+};
+
+// Sous-dossier de stockage des pièces complémentaires du marin.
+const DOSSIER_PIECES_MARIN = "pieces";
+
+// Pièces complémentaires déposées par le marin, de la plus récente à la plus
+// ancienne. La date de dépôt alimente l'historique des opérations du dossier.
+export const listerPiecesMarin = (marinId: string) =>
+  prisma.marinPiece.findMany({
+    where: { marinId },
+    orderBy: { uploadedAt: "desc" },
+  });
+
+// Dépôt d'une pièce complémentaire par le marin, en réponse à une demande de
+// l'agent. Le fichier est stocké avant la création de la ligne : si la base
+// refuse, le fichier déposé est aussitôt supprimé pour ne pas rester orphelin.
+export const deposerPieceMarin = async (
+  marinId: string,
+  fichier: { nom: string; mimeType: string; contenuBase64: string },
+) => {
+  const stocke = await storage.enregistrer(
+    `marins/${marinId}/${DOSSIER_PIECES_MARIN}`,
+    fichier,
+  );
+
+  try {
+    await prisma.marinPiece.create({
+      data: {
+        marinId,
+        fileUrl: stocke.url,
+        fileName: stocke.nom,
+        mimeType: stocke.mimeType,
+        size: stocke.taille,
+      },
+    });
+  } catch (err) {
+    // Compensation : la base a refusé après le dépôt du fichier. Sans ce
+    // rattrapage, le fichier resterait orphelin dans le stockage.
+    await supprimerMaintenant(stocke.url, MOTIF_SUPPRESSION.COMPENSATION);
+    throw err;
+  }
+
+  return listerPiecesMarin(marinId);
+};
+
+// Retrait d'une pièce par le marin, tant que l'agent ne l'a pas consultée.
+// La ligne est supprimée et le fichier inscrit à la file de suppression dans
+// la même transaction : la base fait foi, le nettoyage du stockage rattrape.
+export const retirerPieceMarin = async (marinId: string, pieceId: string) => {
+  const piece = await prisma.marinPiece.findUnique({ where: { id: pieceId } });
+  // Un marin ne retire que ses propres pièces : l'identifiant ne suffit pas,
+  // on vérifie le rattachement au dossier appelant.
+  if (!piece || piece.marinId !== marinId) {
+    throw new NotFoundError("Pièce introuvable.");
+  }
+
+  await prisma.$transaction(async function (tx) {
+    await tx.marinPiece.delete({ where: { id: pieceId } });
+    await planifierSuppression(
+      piece.fileUrl,
+      MOTIF_SUPPRESSION.RETRAIT,
+      tx as unknown as ClientSuppression,
+    );
+  });
+
+  return listerPiecesMarin(marinId);
+};
+
 // ---- Module C : inscription d'un élève navigant par l'ARSTM ----
 
 // L'ARSTM rencontre l'élève dans le cadre de sa scolarité : cette présence

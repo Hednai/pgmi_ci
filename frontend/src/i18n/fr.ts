@@ -156,6 +156,17 @@ export const fr = {
     joursRestants: "restants",
   },
 
+  demandePieces: {
+    titre: "Pièces demandées par la DGAM",
+    intro:
+      "La DGAM vous demande des pièces complémentaires pour votre dossier. Le dépôt est gratuit.",
+    demandeeLe: "Demandée le",
+    aucunePiece: "Aucune pièce déposée pour l'instant.",
+    deposeeLe: "Déposée le",
+    ajouterFichier: "Ajouter un fichier",
+    contraintes: "Formats : {formats}. Taille maximale : {taille}.",
+  },
+
   documents: {
     titre: "Mes documents",
     ajouter: "Ajouter un document",
@@ -543,6 +554,14 @@ export const fr = {
     serviceMerDuMarin: "Service en mer",
     aucunDocument: "Aucun document dans ce dossier.",
     versionsArchivees: "version(s) précédente(s) au dossier",
+    piecesComplementaires: "Pièces complémentaires",
+    piecesDemandeesLe: "Pièces demandées le",
+    aucunePieceDeposee: "Aucune pièce déposée par le marin.",
+    deposeeLe: "Déposée le",
+    messagePiecesLabel: "Message au marin",
+    messagePiecesAide: "Décrivez la ou les pièces attendues (ex. pièce d'identité recto verso).",
+    messagePiecesPlaceholder: "Pièces à fournir…",
+    messagePiecesRequis: "Précisez les pièces demandées (au moins 5 caractères).",
     aucunEmbarquement: "Aucun embarquement déclaré.",
     chargementDossier: "Ouverture du dossier…",
     prendreEnCharge: "Prendre en charge et instruire",

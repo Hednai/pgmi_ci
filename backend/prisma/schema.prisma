@@ -122,6 +122,10 @@ model Marin {
   validatedAt        DateTime?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
+  // Demande de pièces complémentaires adressée au marin par un agent.
+  // Message libre et date de la dernière demande, affichés sur le dossier.
+  pieceRequestMessage String?
+  pieceRequestedAt    DateTime?
 
   documents     Document[]
   embarkations  Embarkation[]
@@ -129,10 +133,27 @@ model Marin {
   requests      RenewalRequest[]
   notifications MarinNotification[]
   enrollments   TrainingEnrollment[]
+  pieces        MarinPiece[]
 
   @@index([status])
   @@index([authorityId])
   @@index([registrationSource])
+}
+
+// Pièce justificative déposée par le marin en réponse à une demande de
+// l'agent (champ Marin.pieceRequestMessage). Stockée comme les autres
+// pièces : URL du fichier et métadonnées de dépôt.
+model MarinPiece {
+  id         String   @id @default(cuid())
+  marinId    String
+  marin      Marin    @relation(fields: [marinId], references: [id], onDelete: Cascade)
+  fileUrl    String
+  fileName   String
+  mimeType   String
+  size       Int
+  uploadedAt DateTime @default(now())
+
+  @@index([marinId])
 }
 
 // Code à usage unique, envoyé pour réinitialiser un mot de passe oublié.

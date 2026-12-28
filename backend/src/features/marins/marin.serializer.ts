@@ -30,6 +30,8 @@ export interface MarinSerialisable {
   notifyWhatsapp: boolean;
   notifyEmail: boolean;
   createdAt: Date;
+  pieceRequestMessage?: string | null;
+  pieceRequestedAt?: Date | null;
   fonction?: { id: string; code: string; label: string } | null;
 }
 
@@ -60,7 +62,47 @@ export const serialiserMarin = (marin: MarinSerialisable) => ({
     whatsapp: marin.notifyWhatsapp,
     email: marin.notifyEmail,
   },
+  // Dernière demande de pièces adressée au marin, pour l'écran marin et
+  // l'historique agent. Nuls tant qu'aucune demande n'a été faite.
+  pieceRequestMessage: marin.pieceRequestMessage ?? null,
+  pieceRequestedAt: marin.pieceRequestedAt ?? null,
   createdAt: marin.createdAt,
+});
+
+// Pièce complémentaire déposée par le marin. On n'expose pas l'URL interne
+// du fichier : sa consultation passera par la route des pièces jointes, qui
+// contrôle l'habilitation avant de servir le contenu.
+export const serialiserPieceMarin = (piece: {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  size: number;
+  uploadedAt: Date;
+}) => ({
+  id: piece.id,
+  fileName: piece.fileName,
+  mimeType: piece.mimeType,
+  size: piece.size,
+  uploadedAt: piece.uploadedAt,
+});
+
+// Pièce complémentaire vue par l'agent : le fileUrl est exposé, car l'agent
+// doit consulter le fichier (route des pièces jointes). Le marin, lui, ne le
+// reçoit pas : il vient de déposer le fichier, il n'a pas à le rouvrir.
+export const serialiserPieceMarinAgent = (piece: {
+  id: string;
+  fileName: string;
+  fileUrl: string;
+  mimeType: string;
+  size: number;
+  uploadedAt: Date;
+}) => ({
+  id: piece.id,
+  fileName: piece.fileName,
+  fileUrl: piece.fileUrl,
+  mimeType: piece.mimeType,
+  size: piece.size,
+  uploadedAt: piece.uploadedAt,
 });
 
 // Version réduite pour les listes agent : pas de données de contact complètes

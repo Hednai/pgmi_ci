@@ -101,6 +101,32 @@ export interface Marin {
   fonction: { id: string; code: string; label: string } | null;
   preferences: { sms: boolean; whatsapp: boolean; email: boolean };
   createdAt: string;
+  // Demande de pièces complémentaires adressée au marin par un agent.
+  // Nuls tant qu'aucune demande n'est en cours.
+  pieceRequestMessage: string | null;
+  pieceRequestedAt: string | null;
+}
+
+// Pièce complémentaire déposée par le marin en réponse à une demande de
+// l'agent. L'URL du fichier n'est pas exposée : la consultation passe par la
+// route des pièces jointes, qui contrôle l'habilitation.
+export interface PieceMarin {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  size: number;
+  uploadedAt: string;
+}
+
+// Même pièce vue par l'agent : le fileUrl est exposé pour la consultation du
+// fichier via la route des pièces jointes.
+export interface PieceMarinAgent {
+  id: string;
+  fileName: string;
+  fileUrl: string;
+  mimeType: string;
+  size: number;
+  uploadedAt: string;
 }
 
 // Carte professionnelle vérifiable du marin (GET /api/marins/me/qr).
