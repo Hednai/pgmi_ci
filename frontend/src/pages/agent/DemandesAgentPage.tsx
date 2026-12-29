@@ -16,6 +16,7 @@ import { PieceJointe } from "../../components/molecules/PieceJointe.js";
 import { useFluxTempsReel } from "../../hooks/useFluxTempsReel.js";
 import { EVENEMENTS_ECRAN } from "../../lib/evenements.js";
 import { actionsAgent } from "../../lib/demandes.js";
+import { useAuthStore } from "../../stores/authStore.js";
 import { dateCourte, initiales, montant } from "../../lib/format.js";
 import type { Demande, Pagine } from "../../types/api.js";
 
@@ -24,6 +25,7 @@ const FILTRES = [
   { valeur: "SUBMITTED", libelle: t.demandes.statut.SUBMITTED },
   { valeur: "ASSIGNED", libelle: t.demandes.statut.ASSIGNED },
   { valeur: "IN_REVIEW", libelle: t.demandes.statut.IN_REVIEW },
+  { valeur: "PENDING_APPROVAL", libelle: t.demandes.statut.PENDING_APPROVAL },
   { valeur: "AWAITING_PAYMENT", libelle: t.demandes.statut.AWAITING_PAYMENT },
 ];
 
@@ -36,6 +38,11 @@ export function DemandesAgentPage() {
   // Erreurs de validation du serveur rattachées à leur champ
   const [erreursChamps, setErreursChamps] = useState(AUCUNE_ERREUR.parChamp);
   const [action, setAction] = useState(false);
+
+  // Le rôle décide des gestes ouverts : seul un superviseur approuve une
+  // demande proposée (circuit maker-checker).
+  const agent = useAuthStore((etat) => etat.agent);
+  const estSuperviseur = agent?.role === "DGAM_SUPERVISOR";
 
   const charger = async (statut: string) => {
     const donnees = await api.get<Pagine<Demande>>(
@@ -206,13 +213,23 @@ export function DemandesAgentPage() {
                     {t.agent.demanderPieces}
                   </Button>
                 )}
-                {actions.rejeter && (
+                {/* Le rejet d'un dossier déjà proposé revient au superviseur. */}
+                {actions.rejeter && (selection.status !== "PENDING_APPROVAL" || estSuperviseur) && (
                   <Button variante="danger" chargement={action} disabled={motif.trim().length < 5}
                     onClick={() => executer("rejet", { reason: motif })}>
                     {t.agent.rejeter}
                   </Button>
                 )}
-                {actions.approuver && (
+                {/* L'instructeur propose la validation, il ne délivre pas. */}
+                {actions.proposer && (
+                  <Button variante="succes" chargement={action}
+                    onClick={() => executer("proposition", { reason: motif || undefined })}>
+                    {t.agent.proposer}
+                  </Button>
+                )}
+                {/* L'approbation finale est réservée au superviseur, et jamais
+                    sur un dossier qu'il a lui-même proposé (R6). */}
+                {actions.approuver && estSuperviseur && selection.assignedTo?.id !== agent?.id && (
                   <Button variante="succes" chargement={action}
                     onClick={() => executer("approbation", { reason: motif || undefined })}>
                     {t.agent.approuver}

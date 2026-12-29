@@ -22,7 +22,10 @@ export const PERMISSION = {
   MARIN_DEMANDER_PIECES: "marin:demander-pieces",
   ELEVE_INSCRIRE: "eleve:inscrire",
   DEMANDE_INSTRUIRE: "demande:instruire",
-  DEMANDE_DECIDER: "demande:decider",
+  // Circuit maker-checker : l'instructeur propose la validation, seul le
+  // superviseur approuve. La décision est ainsi scindée en deux droits.
+  DEMANDE_PROPOSER: "demande:proposer",
+  DEMANDE_APPROUVER: "demande:approuver",
   DOCUMENT_VERIFIER: "document:verifier",
   EMBARQUEMENT_VERIFIER: "embarquement:verifier",
   FORMATION_PLANIFIER: "formation:planifier",
@@ -49,19 +52,21 @@ export type Portee = (typeof PORTEE)[keyof typeof PORTEE];
 
 // Matrice rôle vers permissions.
 export const PERMISSIONS_PAR_ROLE: Record<AgentRole, readonly Permission[]> = {
-  // Guichet DGAM : instruit et décide, ne touche ni aux référentiels ni aux comptes
+  // Guichet DGAM : instruit et propose la validation, mais n'approuve pas
+  // lui-même (maker-checker). Ne touche ni aux référentiels ni aux comptes.
   [AGENT_ROLE.DGAM_AGENT]: [
     PERMISSION.MARIN_CONSULTER,
     PERMISSION.MARIN_RECHERCHER,
     PERMISSION.MARIN_ACTIVER,
     PERMISSION.MARIN_DEMANDER_PIECES,
     PERMISSION.DEMANDE_INSTRUIRE,
-    PERMISSION.DEMANDE_DECIDER,
+    PERMISSION.DEMANDE_PROPOSER,
     PERMISSION.DOCUMENT_VERIFIER,
     PERMISSION.EMBARQUEMENT_VERIFIER,
   ],
 
-  // Supervision DGAM : tout le guichet, plus la suspension et le journal
+  // Supervision DGAM : tout le guichet, plus l'approbation finale, la
+  // suspension et le journal. Il propose comme l'agent et, seul, approuve.
   [AGENT_ROLE.DGAM_SUPERVISOR]: [
     PERMISSION.MARIN_CONSULTER,
     PERMISSION.MARIN_RECHERCHER,
@@ -69,7 +74,8 @@ export const PERMISSIONS_PAR_ROLE: Record<AgentRole, readonly Permission[]> = {
     PERMISSION.MARIN_SUSPENDRE,
     PERMISSION.MARIN_DEMANDER_PIECES,
     PERMISSION.DEMANDE_INSTRUIRE,
-    PERMISSION.DEMANDE_DECIDER,
+    PERMISSION.DEMANDE_PROPOSER,
+    PERMISSION.DEMANDE_APPROUVER,
     PERMISSION.DOCUMENT_VERIFIER,
     PERMISSION.EMBARQUEMENT_VERIFIER,
     PERMISSION.AUDIT_CONSULTER,

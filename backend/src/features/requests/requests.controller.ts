@@ -15,7 +15,8 @@ import {
   assignerDemande,
   prendreEnInstruction,
   demanderComplement,
-  approuverDemande,
+  proposerValidation,
+  approuverParSuperviseur,
   rejeterDemande,
   listerDemandesMarin,
   listerDemandes,
@@ -130,9 +131,19 @@ export const complement = asyncHandler(async (req: Request, res: Response) => {
   res.status(200).json({ success: true, data: demande });
 });
 
-// POST /api/demandes/:id/approbation
+// POST /api/demandes/:id/proposition (agent instructeur)
+export const proposer = asyncHandler(async (req: Request, res: Response) => {
+  const demande = await proposerValidation(
+    String(req.params.id),
+    req.body.reason,
+    acteurCourant(req),
+  );
+  res.status(200).json({ success: true, data: demande });
+});
+
+// POST /api/demandes/:id/approbation (superviseur)
 export const approuver = asyncHandler(async (req: Request, res: Response) => {
-  const resultat = await approuverDemande(
+  const resultat = await approuverParSuperviseur(
     String(req.params.id),
     req.body.reason,
     acteurCourant(req),

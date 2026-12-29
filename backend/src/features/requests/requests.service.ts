@@ -516,9 +516,78 @@ export const demanderComplement = async (
     forcerSms: true,
   });
 
-// Approuver une demande puis délivrer le document officiel.
-// C'est ici que R6 et R21 sont réellement appliqués.
-export const approuverDemande = async (
+// Proposer la validation d'une demande (circuit maker-checker DGAMP).
+// L'agent instructeur ne délivre rien : la demande passe en attente
+// d'approbation d'un superviseur. R6 et R21 s'appliquent dès la proposition.
+export const proposerValidation = async (
+  requestId: string,
+  motif: string | undefined,
+  acteur: Acteur,
+) => {
+  const demande = await prisma.renewalRequest.findUnique({
+    where: { id: requestId },
+    include: { certificateType: true, payments: true },
+  });
+  if (!demande) throw new NotFoundError("Demande introuvable.");
+
+  // R21 : aucun rôle ARSTM n'intervient dans la décision.
+  if (acteur.role && ARSTM_ROLES.includes(acteur.role)) {
+    throw new ForbiddenError(
+      "Une institution de formation ne peut pas proposer la validation d'un document officiel.",
+      "R21",
+    );
+  }
+
+  // R6 : celui qui a soumis la demande ne la propose pas.
+  if (demande.submittedById && demande.submittedById === acteur.id) {
+    throw new ForbiddenError(
+      "Vous ne pouvez pas proposer une demande que vous avez soumise.",
+      "R6",
+    );
+  }
+
+  // R8 : pas de proposition sans règlement des frais dus.
+  if (demande.feeAmount > 0) {
+    const paye = demande.payments.some((paiement) => paiement.status === PAYMENT_STATUS.PAID);
+    if (!paye) throw new BusinessRuleError("Les frais de dossier ne sont pas réglés.", "R8");
+  }
+
+  // Seul l'état IN_REVIEW ouvre sur PENDING_APPROVAL. Un dossier encore
+  // assigné exprime la même intention : le service parcourt l'étape
+  // d'instruction manquante, chaque transition restant tracée.
+  if (demande.status !== REQUEST_STATUS.IN_REVIEW) {
+    await avancerVersInstruction(requestId, acteur);
+  }
+
+  // L'instructeur devient le proposeur : l'approbation du superviseur devra
+  // être le fait d'un autre agent (séparation des pouvoirs).
+  const proposee = await changerStatut({
+    requestId,
+    cible: REQUEST_STATUS.PENDING_APPROVAL,
+    acteur,
+    data: { assignedToId: acteur.id },
+    metadata: motif ? { note: motif } : undefined,
+    messageMarin: "PGMI : votre demande a été instruite et attend l'approbation finale.",
+  });
+
+  await logAction({
+    actorType: "AGENT",
+    actorId: acteur.id,
+    actorLabel: acteur.label,
+    action: AUDIT_ACTION.REQUEST_STATUS_CHANGE,
+    targetType: "RenewalRequest",
+    targetId: requestId,
+    metadata: { reference: demande.reference, proposition: true },
+  });
+
+  return proposee;
+};
+
+// Approuver une demande proposée puis délivrer le document officiel.
+// Réservé au superviseur. C'est ici que s'appliquent la séparation des
+// pouvoirs (R6, approbateur différent du soumetteur et de l'instructeur) et
+// la décision sur pièces (R14).
+export const approuverParSuperviseur = async (
   requestId: string,
   motif: string | undefined,
   acteur: Acteur,
@@ -534,7 +603,15 @@ export const approuverDemande = async (
   });
   if (!demande) throw new NotFoundError("Demande introuvable.");
 
-  // R21 : aucun rôle ARSTM ne décide, quelle que soit la demande
+  // Seule une demande proposée s'approuve : la matrice refuse tout autre état,
+  // mais le message est plus clair énoncé ici.
+  if (demande.status !== REQUEST_STATUS.PENDING_APPROVAL) {
+    throw new BusinessRuleError(
+      "Seule une demande en attente d'approbation peut être approuvée.",
+    );
+  }
+
+  // R21 : aucun rôle ARSTM ne décide, quelle que soit la demande.
   if (acteur.role && ARSTM_ROLES.includes(acteur.role)) {
     throw new ForbiddenError(
       "Une institution de formation ne peut pas approuver un document officiel.",
@@ -542,9 +619,18 @@ export const approuverDemande = async (
     );
   }
 
-  // R6 : séparation des pouvoirs
+  // R6 : celui qui a soumis la demande ne l'approuve pas.
   if (demande.submittedById && demande.submittedById === acteur.id) {
     throw new ForbiddenError("Vous ne pouvez pas approuver une demande que vous avez soumise.", "R6");
+  }
+
+  // Séparation maker-checker : l'approbateur ne peut pas être l'instructeur
+  // qui a proposé la validation.
+  if (demande.assignedToId && demande.assignedToId === acteur.id) {
+    throw new ForbiddenError(
+      "Vous avez proposé cette demande, un autre superviseur doit l'approuver.",
+      "R6",
+    );
   }
 
   // R8 : pas de délivrance sans règlement des frais dus
@@ -554,9 +640,9 @@ export const approuverDemande = async (
   }
 
   // Décision sur pièces : chaque justificatif du dossier doit avoir été
-  // ouvert par l'agent qui approuve. La consultation se relit dans le journal
-  // FILE_READ (R14), sans case à cocher. Une demande sans pièce n'a rien à
-  // consulter et n'est pas bloquée.
+  // ouvert par le superviseur qui approuve, et non seulement par
+  // l'instructeur. La consultation se relit dans le journal FILE_READ (R14),
+  // sans case à cocher. Une demande sans pièce n'a rien à consulter.
   //
   // Les chemins stockés portent le préfixe /uploads/, le journal FILE_READ
   // enregistre le chemin sans préfixe : on aligne les deux avant de comparer.
@@ -587,14 +673,6 @@ export const approuverDemande = async (
           `${manquantes.length} sur ${cheminsDesPieces.length} n'a pas été consultée.`,
       );
     }
-  }
-
-  // Seul l'état IN_REVIEW ouvre sur APPROVED. Un agent qui approuve un
-  // dossier encore assigné exprime la même décision : le service parcourt
-  // l'étape manquante au lieu de refuser un geste légitime, et les deux
-  // transitions restent écrites au journal.
-  if (demande.status !== REQUEST_STATUS.IN_REVIEW) {
-    await avancerVersInstruction(requestId, acteur);
   }
 
   const approuvee = await changerStatut({

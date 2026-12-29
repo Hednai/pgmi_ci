@@ -21,7 +21,8 @@ a été atteint par une URL saisie à la main.
 | Demander des pièces complémentaires à un marin | X | X | X |  |  |  |  |
 | Inscrire un élève navigant |  |  |  |  |  | X | X |
 | Instruire une demande | X | X |  |  |  |  |  |
-| Approuver ou rejeter une demande | X | X |  |  |  |  |  |
+| Proposer la validation d'une demande | X | X |  |  |  |  |  |
+| Approuver une demande (superviseur) |  | X |  |  |  |  |  |
 | Vérifier un document déposé | X | X |  |  |  |  |  |
 | Vérifier un embarquement déclaré | X | X |  |  |  |  |  |
 | Planifier une session de formation |  |  |  |  | X |  | X |

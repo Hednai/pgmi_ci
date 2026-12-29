@@ -33,6 +33,7 @@ import {
   assigner,
   instruire,
   complement,
+  proposer,
   approuver,
   rejeter,
   encaisser,
@@ -95,10 +96,20 @@ demandesRouter.post(
   validateBody(complementSchema),
   complement,
 );
+// L'agent instructeur propose la validation : le dossier passe en attente
+// d'approbation sans être délivré (circuit maker-checker).
+demandesRouter.post(
+  "/:id/proposition",
+  requireAgent,
+  requireRole(...DGAM_DECISION_ROLES),
+  validateBody(decisionSchema),
+  proposer,
+);
+// L'approbation finale, qui délivre le document, est réservée au superviseur.
 demandesRouter.post(
   "/:id/approbation",
   requireAgent,
-  requireRole(...DGAM_DECISION_ROLES),
+  requireRole(AGENT_ROLE.DGAM_SUPERVISOR),
   validateBody(decisionSchema),
   approuver,
 );

@@ -20,6 +20,7 @@ export const REQUEST_STATUS = {
   ASSIGNED: "ASSIGNED",
   IN_REVIEW: "IN_REVIEW",
   INFO_REQUESTED: "INFO_REQUESTED",
+  PENDING_APPROVAL: "PENDING_APPROVAL",
   APPROVED: "APPROVED",
   DOCUMENT_AVAILABLE: "DOCUMENT_AVAILABLE",
   REJECTED: "REJECTED",
@@ -31,8 +32,9 @@ export const TRANSITIONS_DEMANDE: Record<string, string[]> = {
   SUBMITTED: ["AWAITING_PAYMENT", "ASSIGNED", "CANCELLED"],
   AWAITING_PAYMENT: ["ASSIGNED", "CANCELLED"],
   ASSIGNED: ["IN_REVIEW", "INFO_REQUESTED", "REJECTED"],
-  IN_REVIEW: ["INFO_REQUESTED", "APPROVED", "REJECTED"],
+  IN_REVIEW: ["INFO_REQUESTED", "PENDING_APPROVAL", "REJECTED"],
   INFO_REQUESTED: ["IN_REVIEW", "REJECTED", "CANCELLED"],
+  PENDING_APPROVAL: ["APPROVED", "IN_REVIEW", "REJECTED"],
   APPROVED: ["DOCUMENT_AVAILABLE"],
   DOCUMENT_AVAILABLE: [],
   REJECTED: [],
@@ -64,7 +66,9 @@ export interface ActionsAgent {
   demanderComplement: boolean;
   // Rejeter le dossier, motif obligatoire
   rejeter: boolean;
-  // Approuver et délivrer le document
+  // Proposer la validation au superviseur (l'instructeur ne délivre pas)
+  proposer: boolean;
+  // Approuver une demande proposée et délivrer le document (superviseur)
   approuver: boolean;
   // Encaisser les frais au guichet
   encaisser: boolean;
@@ -96,11 +100,14 @@ export const actionsAgent = (demande: Demande): ActionsAgent => {
     demanderComplement:
       !clos && regle && peutAller(statut, REQUEST_STATUS.INFO_REQUESTED),
     rejeter: !clos && peutAller(statut, REQUEST_STATUS.REJECTED),
-    // L'approbation reste réservée aux dossiers déjà pris en charge. Le
+    // La proposition reste réservée aux dossiers déjà pris en charge. Le
     // serveur l'accepterait dès SUBMITTED, en parcourant les étapes
-    // manquantes, mais délivrer un document officiel sans avoir ouvert le
-    // dossier n'est pas un geste que l'écran doit proposer.
-    approuver: !clos && regle && STATUTS_DECISION.includes(statut),
+    // manquantes, mais proposer un dossier sans l'avoir ouvert n'est pas un
+    // geste que l'écran doit offrir.
+    proposer: !clos && regle && STATUTS_DECISION.includes(statut),
+    // L'approbation finale n'est ouverte que sur un dossier déjà proposé. La
+    // réserve au superviseur se fait dans l'écran, à partir de son rôle.
+    approuver: !clos && statut === REQUEST_STATUS.PENDING_APPROVAL,
     encaisser: !clos && !regle,
     clos,
   };
