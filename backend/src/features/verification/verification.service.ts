@@ -14,6 +14,7 @@ import { masquerNom } from "../../utils/reference.js";
 import { statutEffectif } from "../documents/documents.service.js";
 import { logAction, AUDIT_ACTION } from "../../utils/auditLog.js";
 import { formaterDate } from "../../utils/dates.js";
+import { libelleTypeNavire } from "../../domain/navires.js";
 
 // Réponse publique. Le vocabulaire est celui d'un contrôle au port, pas
 // celui de la base de données.
@@ -39,6 +40,8 @@ export interface ResultatVerification {
   mouvement?: {
     navire: string;
     imo: string | null;
+    typeNavire: string | null;
+    photo: string | null;
     titulaire: string;
     matricule: string | null;
     fonction: string | null;
@@ -58,6 +61,7 @@ export interface ResultatVerification {
     totalJours: number;
     mouvements: number;
     code: string;
+    photo: string | null;
     detail: {
       navire: string;
       fonction: string | null;
@@ -195,6 +199,7 @@ const verifierMouvement = async (
       id: true,
       vesselName: true,
       imoNumber: true,
+      vesselType: true,
       startDate: true,
       endDate: true,
       days: true,
@@ -204,6 +209,7 @@ const verifierMouvement = async (
           firstName: true,
           lastName: true,
           matricule: true,
+          photoUrl: true,
           authority: { select: { name: true } },
         },
       },
@@ -245,6 +251,10 @@ const verifierMouvement = async (
     mouvement: {
       navire: mouvement.vesselName,
       imo: mouvement.imoNumber,
+      // Type de navire traduit (ex. "Porte-conteneurs")
+      typeNavire: libelleTypeNavire(mouvement.vesselType),
+      // Photo du titulaire pour comparaison visuelle (R10).
+      photo: mouvement.marin.photoUrl,
       // R10 : le nom reste partiellement masqué, y compris ici. Le matricule
       // et la fonction suffisent à rapprocher la fiche du livret présenté.
       titulaire: masquerNom(`${mouvement.marin.firstName} ${mouvement.marin.lastName}`),
@@ -277,7 +287,7 @@ const verifierReleve = async (
       issuedAt: true,
       totalDays: true,
       marin: {
-        select: { firstName: true, lastName: true, matricule: true },
+        select: { firstName: true, lastName: true, matricule: true, photoUrl: true },
       },
       entries: {
         orderBy: { startDate: "asc" },
@@ -327,6 +337,8 @@ const verifierReleve = async (
       // R10 : le nom reste partiellement masqué ici comme ailleurs.
       titulaire: masquerNom(`${releve.marin.firstName} ${releve.marin.lastName}`),
       matricule: releve.marin.matricule,
+      // Photo du titulaire pour comparaison visuelle (R10).
+      photo: releve.marin.photoUrl,
       delivreLe: releve.issuedAt ? formaterDate(releve.issuedAt) : null,
       totalJours: releve.totalDays,
       mouvements: releve.entries.length,
