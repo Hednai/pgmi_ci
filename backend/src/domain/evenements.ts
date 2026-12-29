@@ -36,6 +36,8 @@ export const EVENEMENT = {
   EMBARQUEMENT_STATUT: "embarquement.statut",
   FORMATION_SESSION_OUVERTE: "formation.session.ouverte",
   FORMATION_SESSION_STATUT: "formation.session.statut",
+  // Nouveau message dans une conversation marin / DGAM (ticket 23)
+  MESSAGE_NOUVEAU: "message.nouveau",
 } as const;
 
 export type Evenement = (typeof EVENEMENT)[keyof typeof EVENEMENT];
@@ -94,6 +96,12 @@ export const DIFFUSION: Record<Evenement, RegleDiffusion> = {
   [EVENEMENT.FORMATION_SESSION_STATUT]: {
     audience: AUDIENCE.LES_DEUX,
     permissionAgent: PERMISSION.FORMATION_PLANIFIER,
+  },
+  // Un nouveau message rafraîchit les deux écrans concernés : le marin du
+  // dossier, et les agents DGAM qui instruisent (file des conversations).
+  [EVENEMENT.MESSAGE_NOUVEAU]: {
+    audience: AUDIENCE.LES_DEUX,
+    permissionAgent: PERMISSION.DEMANDE_INSTRUIRE,
   },
 };
 
