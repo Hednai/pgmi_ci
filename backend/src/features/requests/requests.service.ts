@@ -21,6 +21,7 @@ import { reglerDemande } from "../../services/payment/payment.service.js";
 import type { RequestStatus, SubmittedByRole } from "../../domain/status.js";
 import { ARSTM_ROLES, DGAM_DECISION_ROLES } from "../../domain/roles.js";
 import type { AgentRole } from "../../domain/roles.js";
+import { composerMotifRejet } from "../../domain/motifsRejet.js";
 import { genererReferenceDemande } from "../../utils/reference.js";
 import { instructionAutorisee, piecesNonConsultees } from "../../domain/rules.js";
 import { STOCKAGE } from "../../config/constants.js";
@@ -717,21 +718,26 @@ export const approuverParSuperviseur = async (
   return { demande: finale, document };
 };
 
-export const rejeterDemande = async (requestId: string, motif: string, acteur: Acteur) => {
-  if (!motif || motif.trim().length < 5) {
-    throw new ValidationError("Le motif de rejet est obligatoire.");
-  }
-
+// Rejeter une demande sur un motif de la liste (ticket 108), assorti d'un
+// détail facultatif. Le marin reçoit le libellé du motif suivi du détail.
+export const rejeterDemande = async (
+  requestId: string,
+  params: { motifCode: string; detail?: string },
+  acteur: Acteur,
+) => {
   if (acteur.role && ARSTM_ROLES.includes(acteur.role)) {
     throw new ForbiddenError("Une institution de formation ne décide pas d'une demande.", "R21");
   }
+
+  // Le message envoyé au marin assemble le libellé du motif et le détail.
+  const motif = composerMotifRejet(params.motifCode, params.detail);
 
   const demande = await changerStatut({
     requestId,
     cible: REQUEST_STATUS.REJECTED,
     acteur,
     data: { decidedById: acteur.id, decidedAt: new Date(), decisionReason: motif },
-    metadata: { motif },
+    metadata: { motifCode: params.motifCode, motif },
     messageMarin: `PGMI : votre demande a été rejetée. Motif : ${motif}`,
     forcerSms: true,
   });
@@ -743,10 +749,61 @@ export const rejeterDemande = async (requestId: string, motif: string, acteur: A
     action: AUDIT_ACTION.REQUEST_REJECT,
     targetType: "RenewalRequest",
     targetId: requestId,
-    metadata: { motif },
+    metadata: { motifCode: params.motifCode, motif },
   });
 
   return demande;
+};
+
+// Renvoyer une demande proposée à son instructeur (ticket 109).
+// Troisième issue du superviseur : refuser l'approbation sans rejeter. Le
+// dossier repart en instruction avec un commentaire obligatoire que l'agent
+// retrouve à l'écran. Le marin n'est pas notifié d'un aller-retour interne.
+export const renvoyerAInstructeur = async (
+  requestId: string,
+  commentaire: string,
+  acteur: Acteur,
+) => {
+  if (!commentaire || commentaire.trim().length < 5) {
+    throw new ValidationError("Un commentaire est obligatoire pour renvoyer le dossier.");
+  }
+
+  const demande = await prisma.renewalRequest.findUnique({
+    where: { id: requestId },
+    select: { status: true },
+  });
+  if (!demande) throw new NotFoundError("Demande introuvable.");
+
+  // Seul un dossier en attente d'approbation se renvoie : la matrice le
+  // garantit déjà, le message est plus clair énoncé ici.
+  if (demande.status !== REQUEST_STATUS.PENDING_APPROVAL) {
+    throw new BusinessRuleError(
+      "Seule une demande en attente d'approbation peut être renvoyée à l'instructeur.",
+    );
+  }
+
+  // Le commentaire est porté par decisionReason. Ce champ n'est montré au
+  // marin que sur un dossier rejeté : il reste interne tant que le dossier
+  // est en instruction, et l'agent le lit à l'écran de traitement.
+  const renvoyee = await changerStatut({
+    requestId,
+    cible: REQUEST_STATUS.IN_REVIEW,
+    acteur,
+    data: { decisionReason: commentaire.trim() },
+    metadata: { renvoi: true, commentaire: commentaire.trim() },
+  });
+
+  await logAction({
+    actorType: "AGENT",
+    actorId: acteur.id,
+    actorLabel: acteur.label,
+    action: AUDIT_ACTION.REQUEST_STATUS_CHANGE,
+    targetType: "RenewalRequest",
+    targetId: requestId,
+    metadata: { renvoi: true, commentaire: commentaire.trim() },
+  });
+
+  return renvoyee;
 };
 
 // ---- Lecture ----

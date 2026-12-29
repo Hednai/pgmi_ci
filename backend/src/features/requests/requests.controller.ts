@@ -17,6 +17,7 @@ import {
   demanderComplement,
   proposerValidation,
   approuverParSuperviseur,
+  renvoyerAInstructeur,
   rejeterDemande,
   listerDemandesMarin,
   listerDemandes,
@@ -155,7 +156,17 @@ export const approuver = asyncHandler(async (req: Request, res: Response) => {
 export const rejeter = asyncHandler(async (req: Request, res: Response) => {
   const demande = await rejeterDemande(
     String(req.params.id),
-    req.body.reason,
+    { motifCode: req.body.motifCode, detail: req.body.detail },
+    acteurCourant(req),
+  );
+  res.status(200).json({ success: true, data: demande });
+});
+
+// POST /api/demandes/:id/renvoi (superviseur)
+export const renvoyer = asyncHandler(async (req: Request, res: Response) => {
+  const demande = await renvoyerAInstructeur(
+    String(req.params.id),
+    req.body.commentaire,
     acteurCourant(req),
   );
   res.status(200).json({ success: true, data: demande });

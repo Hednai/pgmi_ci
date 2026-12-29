@@ -9,13 +9,13 @@ import { repartirErreurs, AUCUNE_ERREUR } from "../../lib/erreursFormulaire.js";
 import { Card, EtatVide } from "../../components/atoms/Card.js";
 import { BadgeStatut } from "../../components/atoms/Badge.js";
 import { Button } from "../../components/atoms/Button.js";
-import { TextAreaField } from "../../components/atoms/Field.js";
+import { SelectField, TextAreaField } from "../../components/atoms/Field.js";
 import { Alerte, EtatChargement } from "../../components/atoms/Feedback.js";
 import { EnteteAgent, BarreFiltres, PanneauTraitement } from "../../components/layouts/EnteteAgent.js";
 import { PieceJointe } from "../../components/molecules/PieceJointe.js";
 import { useFluxTempsReel } from "../../hooks/useFluxTempsReel.js";
 import { EVENEMENTS_ECRAN } from "../../lib/evenements.js";
-import { actionsAgent } from "../../lib/demandes.js";
+import { actionsAgent, MOTIFS_REJET, MOTIF_REJET_AUTRE } from "../../lib/demandes.js";
 import { useAuthStore } from "../../stores/authStore.js";
 import { dateCourte, initiales, montant } from "../../lib/format.js";
 import type { Demande, Pagine } from "../../types/api.js";
@@ -34,6 +34,8 @@ export function DemandesAgentPage() {
   const [filtre, setFiltre] = useState("");
   const [selection, setSelection] = useState<Demande | null>(null);
   const [motif, setMotif] = useState("");
+  // Motif de rejet choisi dans la liste (ticket 108), distinct du détail libre.
+  const [motifRejet, setMotifRejet] = useState("");
   const [erreur, setErreur] = useState("");
   // Erreurs de validation du serveur rattachées à leur champ
   const [erreursChamps, setErreursChamps] = useState(AUCUNE_ERREUR.parChamp);
@@ -71,6 +73,7 @@ export function DemandesAgentPage() {
       await api.post(`/api/demandes/${selection.id}/${chemin}`, corps);
       setSelection(null);
       setMotif("");
+      setMotifRejet("");
       await charger(filtre);
     } catch (err) {
       // Une erreur de champ du serveur se pose sous le champ motif, le reste
@@ -115,7 +118,7 @@ export function DemandesAgentPage() {
               <tbody className="divide-y divide-bordure">
                 {resultat.items.map(function afficherLigne(demande) {
                   return (
-                    <tr key={demande.id} onClick={function () { setSelection(demande); }}
+                    <tr key={demande.id} onClick={function () { setSelection(demande); setMotif(""); setMotifRejet(""); }}
                       className="cursor-pointer transition-colors hover:bg-fond">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2.5">
@@ -170,6 +173,15 @@ export function DemandesAgentPage() {
 
             {selection.reason && <Alerte ton="info">{selection.reason}</Alerte>}
 
+            {/* Commentaire laissé par le superviseur en renvoyant le dossier
+                à l'instruction (ticket 109). Visible tant que le dossier est
+                en examen, jamais côté marin. */}
+            {selection.status === "IN_REVIEW" && selection.decisionReason && (
+              <Alerte ton="alerte" titre={t.agent.renvoyeParSuperviseur}>
+                {selection.decisionReason}
+              </Alerte>
+            )}
+
             {/* Pièces jointes du dossier, consultables et téléchargeables. */}
             <div className="space-y-1.5">
               <p className="text-xs font-semibold text-navy">{t.agent.piecesJointes}</p>
@@ -182,8 +194,22 @@ export function DemandesAgentPage() {
               )}
             </div>
 
-            <TextAreaField label={t.agent.motifRejet} aide={t.agent.motifObligatoire}
-              erreur={erreursChamps.reason ?? erreursChamps.message}
+            {/* Motif de rejet en liste (ticket 108). Présent dès qu'un rejet
+                est possible pour cet acteur ; le détail se saisit en dessous. */}
+            {actions.rejeter && (selection.status !== "PENDING_APPROVAL" || estSuperviseur) && (
+              <SelectField label={t.agent.motifRejet} value={motifRejet}
+                onChange={(e) => setMotifRejet(e.target.value)}>
+                <option value="">{t.agent.motifRejetChoisir}</option>
+                {MOTIFS_REJET.map(function (code) {
+                  return <option key={code} value={code}>{t.agent.motifsRejet[code]}</option>;
+                })}
+              </SelectField>
+            )}
+
+            {/* Champ libre partagé : détail du rejet, commentaire de renvoi,
+                ou pièces demandées au marin selon le bouton actionné. */}
+            <TextAreaField label={t.agent.champTraitement} aide={t.agent.champTraitementAide}
+              erreur={erreursChamps.detail ?? erreursChamps.commentaire ?? erreursChamps.message ?? erreursChamps.reason}
               value={motif} onChange={(e) => setMotif(e.target.value)} />
 
             {erreur && <Alerte ton="erreur">{erreur}</Alerte>}
@@ -213,11 +239,21 @@ export function DemandesAgentPage() {
                     {t.agent.demanderPieces}
                   </Button>
                 )}
-                {/* Le rejet d'un dossier déjà proposé revient au superviseur. */}
+                {/* Le rejet d'un dossier déjà proposé revient au superviseur.
+                    Il exige un motif de la liste ; « Autre » impose un détail. */}
                 {actions.rejeter && (selection.status !== "PENDING_APPROVAL" || estSuperviseur) && (
-                  <Button variante="danger" chargement={action} disabled={motif.trim().length < 5}
-                    onClick={() => executer("rejet", { reason: motif })}>
+                  <Button variante="danger" chargement={action}
+                    disabled={!motifRejet || (motifRejet === MOTIF_REJET_AUTRE && motif.trim().length < 5)}
+                    onClick={() => executer("rejet", { motifCode: motifRejet, detail: motif.trim() || undefined })}>
                     {t.agent.rejeter}
+                  </Button>
+                )}
+                {/* Troisième issue du superviseur : renvoyer le dossier proposé
+                    à l'instructeur avec un commentaire obligatoire (ticket 109). */}
+                {actions.approuver && estSuperviseur && (
+                  <Button variante="secondaire" chargement={action} disabled={motif.trim().length < 5}
+                    onClick={() => executer("renvoi", { commentaire: motif })}>
+                    {t.agent.renvoyer}
                   </Button>
                 )}
                 {/* L'instructeur propose la validation, il ne délivre pas. */}

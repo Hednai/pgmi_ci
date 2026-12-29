@@ -519,6 +519,27 @@ export const fr = {
       "Le marin est informé qu'il peut corriger ses pièces sans nouveaux frais, ou se présenter au bureau avec ses justificatifs.",
     motifRejet: "Motif du rejet",
     motifObligatoire: "Un rejet exige un motif écrit.",
+    motifRejetChoisir: "Choisir un motif",
+    detailRejet: "Précision",
+    detailRejetAide:
+      "Facultatif, sauf pour « Autre motif ». Ce texte est envoyé au marin avec le motif.",
+    motifsRejet: {
+      PIECES_ILLISIBLES: "Pièces justificatives illisibles",
+      PIECES_NON_CONFORMES: "Pièces justificatives non conformes",
+      DOCUMENT_SOURCE_INVALIDE: "Document à renouveler invalide ou expiré",
+      IDENTITE_INCOHERENTE: "Identité incohérente avec le dossier",
+      CONDITIONS_NON_REMPLIES: "Conditions réglementaires non remplies",
+      DOUBLON: "Demande en doublon",
+      AUTRE: "Autre motif",
+    } as Record<string, string>,
+    renvoyer: "Renvoyer à l'agent",
+    commentaireRenvoi: "Commentaire pour l'instructeur",
+    commentaireRenvoiAide:
+      "Obligatoire. Dit à l'instructeur ce qu'il doit revoir avant de reproposer le dossier.",
+    renvoyeParSuperviseur: "Renvoyé par le superviseur",
+    champTraitement: "Précision ou commentaire",
+    champTraitementAide:
+      "Selon l'action : détail du rejet (envoyé au marin), commentaire de renvoi à l'instructeur, ou pièces demandées au marin.",
     motifRequisPourGestes: "Renseignez un motif pour demander des pièces ou rejeter la demande.",
     piecesAttendues: "Pièces attendues",
     verifier: "Vérifier",

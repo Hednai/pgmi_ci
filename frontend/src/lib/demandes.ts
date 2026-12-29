@@ -27,6 +27,22 @@ export const REQUEST_STATUS = {
   CANCELLED: "CANCELLED",
 } as const;
 
+// Motifs de rejet, recopiés de backend/src/domain/motifsRejet.ts (ticket 108).
+// Le libellé lisible vit dans l'i18n (t.agent.motifsRejet), ce fichier ne
+// porte que les codes, comme pour les statuts.
+export const MOTIFS_REJET: string[] = [
+  "PIECES_ILLISIBLES",
+  "PIECES_NON_CONFORMES",
+  "DOCUMENT_SOURCE_INVALIDE",
+  "IDENTITE_INCOHERENTE",
+  "CONDITIONS_NON_REMPLIES",
+  "DOUBLON",
+  "AUTRE",
+];
+
+// « Autre » exige un détail obligatoire, à l'image de la validation serveur.
+export const MOTIF_REJET_AUTRE = "AUTRE";
+
 // Matrice des transitions autorisées, recopiée du domaine serveur.
 export const TRANSITIONS_DEMANDE: Record<string, string[]> = {
   SUBMITTED: ["AWAITING_PAYMENT", "ASSIGNED", "CANCELLED"],

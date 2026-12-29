@@ -18,6 +18,7 @@ import {
   assignationSchema,
   decisionSchema,
   rejetDemandeSchema,
+  renvoiDemandeSchema,
   complementSchema,
   filtreDemandesSchema,
 } from "./requests.validation.js";
@@ -35,6 +36,7 @@ import {
   complement,
   proposer,
   approuver,
+  renvoyer,
   rejeter,
   encaisser,
 } from "./requests.controller.js";
@@ -112,6 +114,15 @@ demandesRouter.post(
   requireRole(AGENT_ROLE.DGAM_SUPERVISOR),
   validateBody(decisionSchema),
   approuver,
+);
+// Troisième issue du superviseur : renvoyer le dossier proposé à son
+// instructeur, avec un commentaire. Réservée au superviseur.
+demandesRouter.post(
+  "/:id/renvoi",
+  requireAgent,
+  requireRole(AGENT_ROLE.DGAM_SUPERVISOR),
+  validateBody(renvoiDemandeSchema),
+  renvoyer,
 );
 demandesRouter.post(
   "/:id/rejet",
