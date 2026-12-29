@@ -548,7 +548,8 @@ export const fr = {
       MANQUEMENT_OUVERT:
         "Pièces complémentaires en attente : reprenez l'instruction avant de proposer.",
     } as Record<string, string>,
-    motifRequisPourGestes: "Renseignez un motif pour demander des pièces ou rejeter la demande.",
+    motifRequisPourGestes:
+      "Renseignez une précision d'au moins 5 caractères pour demander des pièces ou renvoyer le dossier à l'instructeur.",
     piecesAttendues: "Pièces attendues",
     verifier: "Vérifier",
     methodeVerification: "Méthode de vérification",

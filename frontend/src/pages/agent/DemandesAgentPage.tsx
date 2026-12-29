@@ -235,6 +235,14 @@ export function DemandesAgentPage() {
               </Alerte>
             )}
 
+            {/* Condition du champ de précision, écrite au-dessus des boutons
+                qu'elle bloque plutôt que laissée à deviner (ticket 74). */}
+            {!actions.clos &&
+              (actions.demanderComplement || (actions.approuver && estSuperviseur)) &&
+              motif.trim().length < 5 && (
+              <Alerte ton="info">{t.agent.motifRequisPourGestes}</Alerte>
+            )}
+
             {actions.clos ? (
               <Alerte ton="info">{t.agent.etapeBloquee}</Alerte>
             ) : (
