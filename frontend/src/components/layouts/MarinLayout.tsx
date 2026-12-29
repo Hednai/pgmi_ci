@@ -26,6 +26,7 @@ const ONGLETS: Onglet[] = [
   { chemin: "/documents", libelle: t.navigation.documents, icone: "documents" },
   { chemin: "/service-mer", libelle: t.navigation.serviceMer, icone: "serviceMer" },
   { chemin: "/conformite", libelle: t.navigation.conformite, icone: "conformite" },
+  { chemin: "/messages", libelle: t.navigation.messages, icone: "dossier" },
   {
     chemin: "/notifications",
     libelle: t.navigation.notifications,
