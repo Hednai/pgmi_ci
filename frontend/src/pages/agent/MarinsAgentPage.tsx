@@ -416,6 +416,9 @@ export function MarinsAgentPage() {
                         <p className="text-[13px] font-semibold text-navy">{embarquement.vesselName}</p>
                         <BadgeStatut statut={embarquement.status} libelle={libelle(t.serviceMer.statut, embarquement.status)} />
                       </div>
+                      {embarquement.vesselTypeLabel && (
+                        <p className="mt-0.5 text-[11px] text-ardoise">{embarquement.vesselTypeLabel}</p>
+                      )}
                       <p className="mt-0.5 text-[11px] text-ardoise">
                         {dateCourte(embarquement.startDate)} au {dateCourte(embarquement.endDate)}, {embarquement.days} {t.commun.jours}
                       </p>

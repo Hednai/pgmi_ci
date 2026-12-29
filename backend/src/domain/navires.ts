@@ -53,3 +53,12 @@ export const LISTE_TYPES_NAVIRE: { code: CodeTypeNavire; label: string }[] =
   Object.entries(LIBELLE_TYPE_NAVIRE).map(function ([code, label]) {
     return { code: code as CodeTypeNavire, label };
   });
+
+// Libellé français d'un code de type de navire. Retourne le code inchangé si
+// le code n'est pas répertorié, et null si aucun type n'est renseigné.
+export const libelleTypeNavire = (
+  code: string | null | undefined,
+): string | null => {
+  if (!code) return null;
+  return LIBELLE_TYPE_NAVIRE[code as CodeTypeNavire] ?? code;
+};
