@@ -10,7 +10,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { t, libelle } from "../../i18n/index.js";
-import { api, lireFichier, ErreurApi } from "../../lib/apiClient.js";
+import { api, lireFichier } from "../../lib/apiClient.js";
+import { repartirErreurs, AUCUNE_ERREUR } from "../../lib/erreursFormulaire.js";
 import { useReferentielStore } from "../../stores/referentielStore.js";
 import { Card } from "../../components/atoms/Card.js";
 import { Button } from "../../components/atoms/Button.js";
@@ -30,6 +31,17 @@ const TAILLE_MAX_OCTETS = 2 * 1024 * 1024;
 
 // Nombre maximal de pièces jointes par demande.
 const PIECES_MAX = 6;
+
+// Étape où se trouve chaque champ, pour ramener le marin sur l'étape du champ
+// refusé par le serveur : son erreur ne doit pas rester invisible derrière le
+// fil d'étapes.
+const ETAPE_DU_CHAMP: Record<string, number> = {
+  certificateTypeId: 0,
+  type: 0,
+  sourceDocumentId: 0,
+  reason: 0,
+  attachments: 1,
+};
 
 // Fil d'étapes affiché dans le bandeau : segments remplis derrière la
 // position courante, vides devant.
@@ -87,6 +99,8 @@ export function NouvelleDemandePage() {
   const [fichiers, setFichiers] = useState<File[]>([]);
   const [documents, setDocuments] = useState<DocumentMaritime[]>([]);
   const [erreur, setErreur] = useState("");
+  // Erreurs de validation du serveur rattachées à leur champ
+  const [erreursChamps, setErreursChamps] = useState(AUCUNE_ERREUR.parChamp);
   const [envoi, setEnvoi] = useState(false);
 
   useEffect(
@@ -153,6 +167,7 @@ export function NouvelleDemandePage() {
 
   async function soumettre() {
     setErreur("");
+    setErreursChamps(AUCUNE_ERREUR.parChamp);
     setEnvoi(true);
     try {
       const pieces = await Promise.all(fichiers.map(lireFichier));
@@ -171,7 +186,19 @@ export function NouvelleDemandePage() {
         naviguer("/demandes", { replace: true });
       }
     } catch (err) {
-      setErreur(err instanceof ErreurApi ? err.message : t.commun.erreurReseau);
+      // Une erreur de champ du serveur se pose sous le champ concerné, le reste
+      // (réseau, règle métier) reste dans le bandeau.
+      const erreurs = repartirErreurs(err, t.commun.erreurReseau);
+      setErreursChamps(erreurs.parChamp);
+      setErreur(erreurs.global);
+
+      // Le champ refusé vit sur une étape précédente : on y ramène le marin
+      // pour qu'il voie l'erreur au lieu de la deviner.
+      const premierChamp = Object.keys(erreurs.parChamp)[0];
+      if (premierChamp !== undefined && ETAPE_DU_CHAMP[premierChamp] !== undefined) {
+        setEtape(ETAPE_DU_CHAMP[premierChamp]);
+      }
+
       setEnvoi(false);
     }
   }
@@ -190,6 +217,7 @@ export function NouvelleDemandePage() {
           <Card className="space-y-4">
             <SelectField
               label={t.demandes.certificat}
+              erreur={erreursChamps.certificateTypeId}
               value={certificateTypeId}
               onChange={function (evenement) {
                 setCertificateTypeId(evenement.target.value);
@@ -208,6 +236,7 @@ export function NouvelleDemandePage() {
 
             <SelectField
               label={t.demandes.typeDemande}
+              erreur={erreursChamps.type}
               value={type}
               onChange={function (evenement) {
                 setType(evenement.target.value);
@@ -225,6 +254,7 @@ export function NouvelleDemandePage() {
             {type === "RENEWAL" && documentsCompatibles.length > 0 && (
               <SelectField
                 label={t.demandes.documentSource}
+                erreur={erreursChamps.sourceDocumentId}
                 value={sourceDocumentId}
                 onChange={function (evenement) {
                   setSourceDocumentId(evenement.target.value);
@@ -248,6 +278,7 @@ export function NouvelleDemandePage() {
 
             <TextAreaField
               label={t.demandes.motif}
+              erreur={erreursChamps.reason}
               value={reason}
               onChange={function (evenement) {
                 setReason(evenement.target.value);
@@ -342,6 +373,11 @@ export function NouvelleDemandePage() {
             )}
 
             <Alerte ton="info">{t.demandes.compressionAuto}</Alerte>
+
+            {/* Erreur serveur rattachée aux pièces (format ou taille refusés) */}
+            {erreursChamps.attachments && (
+              <p className="text-xs font-medium text-erreur">{erreursChamps.attachments}</p>
+            )}
 
             <div className="flex gap-2">
               <Button
