@@ -239,6 +239,8 @@ export interface Embarquement {
   imoNumber: string | null;
   flag: string | null;        // Pavillon du navire
   vesselType: string | null;
+  // Libellé français du type, calculé côté serveur. Seule forme affichée.
+  vesselTypeLabel?: string | null;
   startDate: string;
   endDate: string;
   days: number;               // Durée calculée en jours

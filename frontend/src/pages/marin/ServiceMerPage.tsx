@@ -224,8 +224,8 @@ export function ServiceMerPage() {
                             <p className="font-titre text-base font-bold text-navy">{embarquement.vesselName}</p>
                             <p className="mt-0.5 text-xs text-ardoise">
                               {embarquement.imoNumber ? `IMO ${embarquement.imoNumber}` : ""}
-                              {embarquement.imoNumber && embarquement.vesselType ? ", " : ""}
-                              {embarquement.vesselType ?? ""}
+                              {embarquement.imoNumber && embarquement.vesselTypeLabel ? ", " : ""}
+                              {embarquement.vesselTypeLabel ?? ""}
                             </p>
                           </div>
                           <BadgeStatut statut={embarquement.status} libelle={libelle(t.serviceMer.statut, embarquement.status)} />

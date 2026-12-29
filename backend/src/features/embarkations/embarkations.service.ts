@@ -50,6 +50,7 @@ import {
 } from "../../services/storage/suppressionDifferee.js";
 import type { ClientSuppression } from "../../services/storage/suppressionDifferee.js";
 import type { Acteur } from "../../middleware/auth.js";
+import { libelleTypeNavire } from "../../domain/navires.js";
 
 const INCLUDE_EMBARQUEMENT = {
   fonction: true,
@@ -129,7 +130,17 @@ export const listerEmbarquements = async (marinId: string, filtres: Record<strin
     orderBy: [{ startDate: "desc" }, { endDate: "desc" }, { createdAt: "desc" }],
   });
 
-  return { embarquements, totaux: await calculerTotaux(marinId) };
+  // Le libellé du type de navire est calculé ici, source unique du domaine :
+  // le marin et l'agent reçoivent la forme affichable, jamais le code brut.
+  const embarquementsAvecType = embarquements.map((embarquement) => ({
+    ...embarquement,
+    vesselTypeLabel: libelleTypeNavire(embarquement.vesselType),
+  }));
+
+  return {
+    embarquements: embarquementsAvecType,
+    totaux: await calculerTotaux(marinId),
+  };
 };
 
 // Déclarer un embarquement. Le nombre de jours est recalculé ici et nulle
