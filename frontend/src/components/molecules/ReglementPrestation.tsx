@@ -12,7 +12,8 @@
 // ============================================
 import { useEffect, useState } from "react";
 import { t, libelle } from "../../i18n/index.js";
-import { api, ErreurApi } from "../../lib/apiClient.js";
+import { api } from "../../lib/apiClient.js";
+import { repartirErreurs, AUCUNE_ERREUR } from "../../lib/erreursFormulaire.js";
 import { Button } from "../atoms/Button.js";
 import { SelectField } from "../atoms/Field.js";
 import { Alerte } from "../atoms/Feedback.js";
@@ -48,6 +49,8 @@ export function ReglementPrestation({
   const [moyens, setMoyens] = useState<MoyensPaiement | null>(null);
   const [choix, setChoix] = useState("");
   const [erreur, setErreur] = useState("");
+  // Erreurs de validation du serveur rattachées à leur champ
+  const [erreursChamps, setErreursChamps] = useState(AUCUNE_ERREUR.parChamp);
   const [envoi, setEnvoi] = useState(false);
 
   useEffect(function chargerMoyens() {
@@ -61,6 +64,7 @@ export function ReglementPrestation({
 
   async function payer() {
     setErreur("");
+    setErreursChamps(AUCUNE_ERREUR.parChamp);
     setEnvoi(true);
     try {
       await api.post(chemin, {
@@ -69,7 +73,11 @@ export function ReglementPrestation({
       });
       await surReglement();
     } catch (err) {
-      setErreur(err instanceof ErreurApi ? err.message : t.commun.erreurReseau);
+      // Une erreur de champ du serveur se pose sous le champ, le reste
+      // (paiement refusé, réseau) reste dans le bandeau.
+      const erreurs = repartirErreurs(err, t.commun.erreurReseau);
+      setErreursChamps(erreurs.parChamp);
+      setErreur(erreurs.global);
     } finally {
       setEnvoi(false);
     }
@@ -91,6 +99,7 @@ export function ReglementPrestation({
 
       <SelectField
         label={t.paiement.choisirMode}
+        erreur={erreursChamps.operateur ?? erreursChamps.canal}
         value={choix}
         onChange={function (evenement) {
           setChoix(evenement.target.value);

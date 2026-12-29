@@ -13,7 +13,8 @@
 // ============================================
 import { useEffect, useState } from "react";
 import { t } from "../../i18n/index.js";
-import { api, ErreurApi } from "../../lib/apiClient.js";
+import { api } from "../../lib/apiClient.js";
+import { repartirErreurs, AUCUNE_ERREUR } from "../../lib/erreursFormulaire.js";
 import { Card, EtatVide } from "../../components/atoms/Card.js";
 import { Button } from "../../components/atoms/Button.js";
 import { InputField } from "../../components/atoms/Field.js";
@@ -34,6 +35,8 @@ export function VerificationsAgentPage() {
   const [embarquements, setEmbarquements] = useState<Pagine<Embarquement> | null>(null);
   const [methode, setMethode] = useState("");
   const [erreur, setErreur] = useState("");
+  // Erreurs de validation du serveur rattachées à leur champ
+  const [erreursChamps, setErreursChamps] = useState(AUCUNE_ERREUR.parChamp);
   const [action, setAction] = useState<string | null>(null);
 
   const charger = async () => {
@@ -58,13 +61,18 @@ export function VerificationsAgentPage() {
 
   const agir = async (chemin: string, identifiant: string, corps?: unknown) => {
     setErreur("");
+    setErreursChamps(AUCUNE_ERREUR.parChamp);
     setAction(identifiant);
     try {
       await api.post(chemin, corps);
       setMethode("");
       await charger();
     } catch (err) {
-      setErreur(err instanceof ErreurApi ? err.message : t.commun.erreurReseau);
+      // Une erreur de champ du serveur se pose sous le champ saisi, le reste
+      // (règle métier, réseau) reste dans le bandeau.
+      const erreurs = repartirErreurs(err, t.commun.erreurReseau);
+      setErreursChamps(erreurs.parChamp);
+      setErreur(erreurs.global);
     } finally {
       setAction(null);
     }
@@ -94,6 +102,7 @@ export function VerificationsAgentPage() {
           documents.items.length === 0 ? <EtatVide message={t.commun.aucunResultat} /> : (
             <div className="space-y-2">
               <InputField label={t.agent.methodeVerification} aide={t.agent.methodeAide}
+                erreur={erreursChamps.methode ?? erreursChamps.reason}
                 value={methode} onChange={(e) => setMethode(e.target.value)} />
 
               {/* Les boutons restent désactivés tant que la méthode n'est pas
@@ -161,6 +170,7 @@ export function VerificationsAgentPage() {
               {/* Un seul champ pour les deux gestes écrits : le motif de
                   rejet et le message de pièces complémentaires. */}
               <InputField label={t.agent.messageComplement} aide={t.agent.messageComplementAide}
+                erreur={erreursChamps.methode ?? erreursChamps.reason}
                 value={methode} onChange={(e) => setMethode(e.target.value)} />
 
               {embarquements.items.map((embarquement) => (

@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { t, libelle } from "../../i18n/index.js";
 import { api, ErreurApi } from "../../lib/apiClient.js";
+import { repartirErreurs, AUCUNE_ERREUR } from "../../lib/erreursFormulaire.js";
 import { Card, EtatVide } from "../../components/atoms/Card.js";
 import { BadgeStatut } from "../../components/atoms/Badge.js";
 import { Button } from "../../components/atoms/Button.js";
@@ -32,6 +33,8 @@ export function DemandesAgentPage() {
   const [selection, setSelection] = useState<Demande | null>(null);
   const [motif, setMotif] = useState("");
   const [erreur, setErreur] = useState("");
+  // Erreurs de validation du serveur rattachées à leur champ
+  const [erreursChamps, setErreursChamps] = useState(AUCUNE_ERREUR.parChamp);
   const [action, setAction] = useState(false);
 
   const charger = async (statut: string) => {
@@ -55,6 +58,7 @@ export function DemandesAgentPage() {
   const executer = async (chemin: string, corps?: unknown) => {
     if (!selection) return;
     setErreur("");
+    setErreursChamps(AUCUNE_ERREUR.parChamp);
     setAction(true);
     try {
       await api.post(`/api/demandes/${selection.id}/${chemin}`, corps);
@@ -62,10 +66,14 @@ export function DemandesAgentPage() {
       setMotif("");
       await charger(filtre);
     } catch (err) {
+      // Une erreur de champ du serveur se pose sous le champ motif, le reste
+      // reste dans le bandeau, avec son code de règle comme auparavant.
+      const erreurs = repartirErreurs(err, t.commun.erreurReseau);
+      setErreursChamps(erreurs.parChamp);
       setErreur(
-        err instanceof ErreurApi
-          ? `${err.message}${err.regle ? ` (${err.regle})` : ""}`
-          : t.commun.erreurReseau,
+        erreurs.global && err instanceof ErreurApi && err.regle
+          ? `${erreurs.global} (${err.regle})`
+          : erreurs.global,
       );
     } finally {
       setAction(false);
@@ -168,6 +176,7 @@ export function DemandesAgentPage() {
             </div>
 
             <TextAreaField label={t.agent.motifRejet} aide={t.agent.motifObligatoire}
+              erreur={erreursChamps.reason ?? erreursChamps.message}
               value={motif} onChange={(e) => setMotif(e.target.value)} />
 
             {erreur && <Alerte ton="erreur">{erreur}</Alerte>}
