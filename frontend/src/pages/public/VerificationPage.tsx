@@ -1,140 +1,258 @@
 // ============================================
-// pages/public/VerificationPage.tsx
-// Saisie manuelle d'un code de vérification.
+// VerificationPage.tsx
+// Page publique de vérification par QR code.
 //
-// Le scan d'un QR ouvre la page HTML statique servie par le backend, bien
-// plus légère. Cet écran couvre le cas où le QR est illisible et où
-// l'inspecteur recopie le code imprimé.
+// Accessible sans authentification : un inspecteur scanne le QR, la page
+// affiche l'état du document ou du mouvement sans exposer le dossier
+// complet du marin. L'URL contient le code de vérification ; la page
+// l'envoie à l'API publique et affiche la réponse brute.
 // ============================================
-import { useEffect, useState } from "react";
-import { t } from "../../i18n/index.js";
-import { api } from "../../lib/apiClient.js";
-import { repartirErreurs, AUCUNE_ERREUR } from "../../lib/erreursFormulaire.js";
-import { Card } from "../../components/atoms/Card.js";
-import { Button } from "../../components/atoms/Button.js";
-import { InputField } from "../../components/atoms/Field.js";
-import { Alerte } from "../../components/atoms/Feedback.js";
-import type { ResultatVerification } from "../../types/api.js";
 
-export const VerificationPage = () => {
-  const [code, setCode] = useState("");
+import { useState } from "react";
+import { useParams } from "react-router-dom";
+import { api } from "../../lib/apiClient";
+import { t } from "../../i18n/index";
+import { urlPublique } from "../../lib/fichiers";
+import type { ResultatVerification } from "../../types/api";
+
+export function VerificationPage() {
+  const { code: codeUrl } = useParams<{ code: string }>();
+
+  const [code, setCode] = useState(codeUrl ?? "");
   const [resultat, setResultat] = useState<ResultatVerification | null>(null);
-  const [erreur, setErreur] = useState("");
-  // Erreurs de validation du serveur rattachées à leur champ
-  const [erreursChamps, setErreursChamps] = useState(AUCUNE_ERREUR.parChamp);
   const [chargement, setChargement] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
 
-  const verifier = async (valeur?: string) => {
-    const codeEffectif = (valeur ?? code).trim().toUpperCase();
-    if (!codeEffectif) return;
-    setErreur("");
-    setErreursChamps(AUCUNE_ERREUR.parChamp);
-    setResultat(null);
+  // Lancement automatique si le code est dans l'URL
+  useState(() => {
+    if (codeUrl) verifier(codeUrl);
+  });
+
+  async function verifier(valeur: string) {
+    if (!valeur.trim()) return;
     setChargement(true);
+    setErreur(null);
+    setResultat(null);
     try {
-      setResultat(
-        await api.get<ResultatVerification>(
-          `/api/verification/${encodeURIComponent(codeEffectif)}`,
-          true,
-        ),
+      const res = await api.get<ResultatVerification>(
+        `/api/verification/${encodeURIComponent(valeur.trim())}`
       );
-    } catch (err) {
-      // Une erreur de champ du serveur se pose sous le champ, le reste
-      // (code introuvable, réseau) reste dans le bandeau.
-      const erreurs = repartirErreurs(err, t.commun.erreurReseau);
-      setErreursChamps(erreurs.parChamp);
-      setErreur(erreurs.global);
+      setResultat(res);
+    } catch {
+      setErreur(t.commun.erreurReseau);
     } finally {
       setChargement(false);
     }
-  };
-
-  // Lancement automatique quand l'URL contient un matricule (scan QR)
-  useEffect(function verifierDepuisUrl() {
-    const params = new URLSearchParams(window.location.search);
-    const matricule = params.get("matricule");
-    if (matricule) {
-      setCode(matricule.toUpperCase());
-      void verifier(matricule);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }
 
   return (
-    <div className="min-h-screen bg-fond">
-      <header className="bg-navy px-4 py-5 text-white">
-        <div className="mx-auto max-w-lg">
-          <p className="text-[11px] uppercase tracking-wide text-white/60">
-            {t.commun.republique}
-          </p>
-          <h1 className="font-titre text-lg font-semibold">{t.verification.titre}</h1>
-        </div>
+    <main className="verification-page">
+      <header className="verification-header">
+        <h1>{t.verification.titre}</h1>
+        <p>{t.commun.nomComplet}</p>
       </header>
 
-      <main className="mx-auto max-w-lg space-y-4 p-4">
-        <Card className="space-y-4">
-          <InputField
-            label={t.verification.codeSaisie}
-            erreur={erreursChamps.code}
+      {/* Saisie manuelle du code */}
+      <form
+        className="verification-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          verifier(code);
+        }}
+      >
+        <label htmlFor="code-input">{t.verification.codeSaisie}</label>
+        <div className="input-group">
+          <input
+            id="code-input"
+            type="text"
             value={code}
-            onChange={(evenement) => setCode(evenement.target.value.toUpperCase())}
-            onKeyDown={(evenement) => {
-              if (evenement.key === "Enter") void verifier();
-            }}
-            className="matricule"
+            onChange={(e) => setCode(e.target.value)}
+            autoFocus
           />
-          <Button
-            pleineLargeur
-            taille="lg"
-            chargement={chargement}
-            disabled={code.trim().length < 4}
-            onClick={function () {
-              void verifier();
-            }}
-          >
-            {t.verification.verifier}
-          </Button>
-        </Card>
+          <button type="submit" disabled={chargement || !code.trim()}>
+            {chargement ? t.commun.chargement : t.verification.verifier}
+          </button>
+        </div>
+      </form>
 
-        {erreur && <Alerte ton="erreur">{erreur}</Alerte>}
+      {/* Erreur réseau */}
+      {erreur && <p className="verification-erreur">{erreur}</p>}
 
-        {resultat && (
-          <Card className="space-y-3">
-            <Alerte ton={resultat.valide ? "succes" : "erreur"} titre={resultat.libelleStatut}>
-              {resultat.message}
-            </Alerte>
+      {/* Résultat */}
+      {resultat && (
+        <section
+          className={`verification-resultat ${resultat.valide ? "valide" : "invalide"}`}
+        >
+          <h2>
+            {resultat.valide
+              ? t.verification.valide
+              : resultat.trouve
+                ? t.verification.invalide
+                : t.verification.inconnu}
+          </h2>
+          <p>{resultat.message}</p>
 
-            {resultat.document && (
-              <dl className="space-y-2 text-sm">
-                <div className="flex justify-between border-b border-bordure pb-2">
-                  <dt className="text-ardoise">{t.verification.document}</dt>
-                  <dd className="font-medium text-navy">{resultat.document.certificat}</dd>
-                </div>
-                <div className="flex justify-between border-b border-bordure pb-2">
-                  <dt className="text-ardoise">{t.verification.titulaire}</dt>
-                  <dd className="font-medium text-navy">{resultat.document.titulaire}</dd>
-                </div>
-                <div className="flex justify-between border-b border-bordure pb-2">
-                  <dt className="text-ardoise">{t.tableauBordMarin.matricule}</dt>
-                  <dd className="matricule font-medium text-navy">
-                    {resultat.document.matricule ?? "—"}
-                  </dd>
-                </div>
-                <div className="flex justify-between border-b border-bordure pb-2">
-                  <dt className="text-ardoise">{t.documents.expireLe}</dt>
-                  <dd className="font-medium text-navy">{resultat.document.expireLe ?? "—"}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-ardoise">{t.verification.autorite}</dt>
-                  <dd className="text-right font-medium text-navy">
-                    {resultat.document.autorite}
-                  </dd>
-                </div>
-              </dl>
-            )}
-          </Card>
-        )}
-      </main>
-    </div>
+          {/* Photo du titulaire pour comparaison visuelle (R10) */}
+          {(resultat.document?.photoUrl || resultat.mouvement?.photo || resultat.releve?.photo) && (
+            <img
+              className="verification-photo"
+              src={urlPublique(
+                resultat.document?.photoUrl ??
+                  resultat.mouvement?.photo ??
+                  resultat.releve?.photo
+              )}
+              alt={t.verification.photoAlt}
+            />
+          )}
+
+          {/* Remplacement éventuel */}
+          {resultat.remplacePar && (
+            <p className="verification-remplacement">
+              Document remplacé par : <strong>{resultat.remplacePar}</strong>
+            </p>
+          )}
+
+          {/* Détail du document vérifié */}
+          {resultat.document && (
+            <dl className="verification-detail">
+              <dt>{t.verification.document}</dt>
+              <dd>
+                {resultat.document.certificat} — {resultat.document.code}
+              </dd>
+
+              {resultat.document.numero && (
+                <>
+                  <dt>{t.documents.numero}</dt>
+                  <dd>{resultat.document.numero}</dd>
+                </>
+              )}
+
+              <dt>{t.verification.titulaire}</dt>
+              <dd>
+                {resultat.document.titulaire}
+                {resultat.document.matricule &&
+                  ` (${resultat.document.matricule})`}
+              </dd>
+
+              {resultat.document.fonction && (
+                <>
+                  <dt>{t.profil.fonction}</dt>
+                  <dd>{resultat.document.fonction}</dd>
+                </>
+              )}
+
+              {resultat.document.delivreLe && (
+                <>
+                  <dt>{t.documents.delivreLe}</dt>
+                  <dd>{resultat.document.delivreLe}</dd>
+                </>
+              )}
+
+              {resultat.document.expireLe && (
+                <>
+                  <dt>{t.documents.expireLe}</dt>
+                  <dd>{resultat.document.expireLe}</dd>
+                </>
+              )}
+
+              <dt>{t.verification.autorite}</dt>
+              <dd>{resultat.document.autorite}</dd>
+            </dl>
+          )}
+
+          {/* Détail du mouvement vérifié par QR */}
+          {resultat.mouvement && (
+            <dl className="verification-detail">
+              <dt>{t.verification.navire}</dt>
+              <dd>{resultat.mouvement.navire}</dd>
+
+              {resultat.mouvement.typeNavire && (
+                <>
+                  <dt>{t.verification.typeNavire}</dt>
+                  <dd>{resultat.mouvement.typeNavire}</dd>
+                </>
+              )}
+
+              {resultat.mouvement.imo && (
+                <>
+                  <dt>{t.verification.imo}</dt>
+                  <dd>{resultat.mouvement.imo}</dd>
+                </>
+              )}
+
+              <dt>{t.verification.titulaire}</dt>
+              <dd>
+                {resultat.mouvement.titulaire}
+                {resultat.mouvement.matricule &&
+                  ` (${resultat.mouvement.matricule})`}
+              </dd>
+
+              {resultat.mouvement.fonction && (
+                <>
+                  <dt>{t.verification.fonction}</dt>
+                  <dd>{resultat.mouvement.fonction}</dd>
+                </>
+              )}
+
+              <dt>{t.verification.embarqueLe}</dt>
+              <dd>{resultat.mouvement.embarqueLe}</dd>
+
+              <dt>{t.verification.debarqueLe}</dt>
+              <dd>{resultat.mouvement.debarqueLe}</dd>
+
+              <dt>{t.verification.jours}</dt>
+              <dd>{resultat.mouvement.jours}</dd>
+
+              <dt>{t.verification.autorite}</dt>
+              <dd>{resultat.mouvement.autorite}</dd>
+            </dl>
+          )}
+
+          {/* Détail du relevé de navigation vérifié par QR */}
+          {resultat.releve && (
+            <dl className="verification-detail">
+              <dt>{t.verification.reference}</dt>
+              <dd>{resultat.releve.reference}</dd>
+
+              <dt>{t.verification.titulaire}</dt>
+              <dd>
+                {resultat.releve.titulaire}
+                {resultat.releve.matricule &&
+                  ` (${resultat.releve.matricule})`}
+              </dd>
+
+              {resultat.releve.delivreLe && (
+                <>
+                  <dt>{t.verification.delivreLe}</dt>
+                  <dd>{resultat.releve.delivreLe}</dd>
+                </>
+              )}
+
+              <dt>{t.verification.totalJours}</dt>
+              <dd>{resultat.releve.totalJours}</dd>
+
+              <dt>{t.verification.nombreMouvements}</dt>
+              <dd>{resultat.releve.mouvements}</dd>
+            </dl>
+          )}
+
+          {/* Détail ligne à ligne des mouvements du relevé */}
+          {resultat.releve && resultat.releve.detail.length > 0 && (
+            <div className="verification-detail-mouvements">
+              <p className="verification-sous-titre">{t.verification.detailMouvements}</p>
+              <ul>
+                {resultat.releve.detail.map((ligne, index) => (
+                  <li key={index}>
+                    {ligne.navire}
+                    {ligne.fonction ? `, ${ligne.fonction}` : ""}, {ligne.embarqueLe} au{" "}
+                    {ligne.debarqueLe}, {ligne.jours} {t.commun.jours}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
+    </main>
   );
-};
+}

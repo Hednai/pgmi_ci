@@ -628,6 +628,21 @@ export const fr = {
     document: "Document",
     autorite: "Autorité de délivrance",
     inconnu: "Code inconnu",
+    // Libellés du bloc mouvement (embarquement vérifié par QR)
+    navire: "Navire",
+    imo: "Numéro OMI",
+    typeNavire: "Type de navire",
+    fonction: "Fonction à bord",
+    embarqueLe: "Embarqué le",
+    debarqueLe: "Débarqué le",
+    jours: "Jours de mer",
+    // Libellés du bloc relevé de navigation (R24) et photo du titulaire
+    reference: "Référence",
+    delivreLe: "Délivré le",
+    totalJours: "Total jours de mer",
+    nombreMouvements: "Nombre de mouvements",
+    detailMouvements: "Détail des mouvements",
+    photoAlt: "Photo du titulaire",
   },
 
   referentiels: {

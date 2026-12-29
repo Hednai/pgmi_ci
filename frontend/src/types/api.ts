@@ -508,4 +508,37 @@ export interface ResultatVerification {
     photoUrl: string | null;  // Photo pour comparaison visuelle par l'inspecteur
     autorite: string;
   };
+  // Mouvement d'embarquement vérifié par QR code
+  mouvement?: {
+    navire: string;
+    imo: string | null;
+    typeNavire: string | null;
+    photo: string | null;
+    titulaire: string;
+    matricule: string | null;
+    fonction: string | null;
+    embarqueLe: string;
+    debarqueLe: string;
+    jours: number;
+    code: string;
+    autorite: string;
+  };
+  // Relevé de navigation vérifié par QR code
+  releve?: {
+    reference: string;
+    titulaire: string;
+    matricule: string | null;
+    delivreLe: string | null;
+    totalJours: number;
+    mouvements: number;
+    code: string;
+    photo: string | null;
+    detail: {
+      navire: string;
+      fonction: string | null;
+      embarqueLe: string;
+      debarqueLe: string;
+      jours: number;
+    }[];
+  };
 }
