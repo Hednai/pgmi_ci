@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { t, libelle } from "../../i18n/index.js";
 import { api, lireFichier, ErreurApi } from "../../lib/apiClient.js";
+import { repartirErreurs, AUCUNE_ERREUR } from "../../lib/erreursFormulaire.js";
 import { useReferentielStore } from "../../stores/referentielStore.js";
 import { Card, EtatVide } from "../../components/atoms/Card.js";
 import { BadgeStatut } from "../../components/atoms/Badge.js";
@@ -70,6 +71,8 @@ export function DocumentsPage() {
   // Identifiant du document dont les versions précédentes sont dépliées
   const [historiqueOuvert, setHistoriqueOuvert] = useState<string | null>(null);
   const [erreur, setErreur] = useState("");
+  // Erreurs de validation du serveur rattachées à leur champ (formulaire de dépôt)
+  const [erreursChamps, setErreursChamps] = useState(AUCUNE_ERREUR.parChamp);
   const [envoi, setEnvoi] = useState(false);
   const naviguer = useNavigate();
   const { certificats, charger } = useReferentielStore();
@@ -117,6 +120,7 @@ export function DocumentsPage() {
 
   async function deposer() {
     setErreur("");
+    setErreursChamps(AUCUNE_ERREUR.parChamp);
     setEnvoi(true);
     try {
       await api.post("/api/documents/me", {
@@ -131,7 +135,11 @@ export function DocumentsPage() {
       setFichier(null);
       await rafraichir();
     } catch (err) {
-      setErreur(err instanceof ErreurApi ? err.message : t.commun.erreurReseau);
+      // Une erreur de champ du serveur se pose sous le champ concerné, le reste
+      // (réseau, règle métier) reste dans le bandeau.
+      const erreurs = repartirErreurs(err, t.commun.erreurReseau);
+      setErreursChamps(erreurs.parChamp);
+      setErreur(erreurs.global);
     } finally {
       setEnvoi(false);
     }
@@ -200,21 +208,26 @@ export function DocumentsPage() {
         {formulaireOuvert && (
           <Card className="space-y-4">
             <SelectField label={t.documents.type} value={formulaire.certificateTypeId}
+              erreur={erreursChamps.certificateTypeId}
               onChange={function (e) { setFormulaire({ ...formulaire, certificateTypeId: e.target.value }); }}
               obligatoire>
               <option value="">—</option>
               {certificats?.map(function (c) { return <option key={c.id} value={c.id}>{c.label}</option>; })}
             </SelectField>
             <InputField label={t.documents.numero} value={formulaire.number}
+              erreur={erreursChamps.number}
               onChange={function (e) { setFormulaire({ ...formulaire, number: e.target.value }); }} />
             <div className="grid grid-cols-2 gap-3">
               <InputField label={t.documents.delivreLe} type="date" value={formulaire.issueDate}
+                erreur={erreursChamps.issueDate}
                 onChange={function (e) { setFormulaire({ ...formulaire, issueDate: e.target.value }); }} />
               <InputField label={t.documents.expireLe} type="date" value={formulaire.expiryDate}
+                erreur={erreursChamps.expiryDate}
                 onChange={function (e) { setFormulaire({ ...formulaire, expiryDate: e.target.value }); }} />
             </div>
             <InputField label={t.documents.fichier} aide={t.documents.fichierAide}
               type="file" accept="image/jpeg,image/png,application/pdf"
+              erreur={erreursChamps.fichier}
               onChange={function (e) { setFichier(e.target.files?.[0] ?? null); }} />
             <Button pleineLargeur chargement={envoi} disabled={!formulaire.certificateTypeId} onClick={deposer}>
               {t.commun.enregistrer}
