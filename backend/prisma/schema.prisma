@@ -61,6 +61,9 @@ model Agent {
   lastName        String
   role            String // voir domain/roles.ts
   isActive        Boolean   @default(true)
+  // Vrai tant qu'un compte créé avec un mot de passe temporaire n'a pas
+  // défini le sien : la première connexion impose alors le changement (ticket 25).
+  mustChangePassword Boolean @default(false)
   // Invalide tous les jetons émis avant cette date (déconnexion serveur)
   tokensRevokedAt DateTime?
   lastLoginAt     DateTime?

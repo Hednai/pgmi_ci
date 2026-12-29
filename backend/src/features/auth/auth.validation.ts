@@ -69,6 +69,12 @@ export const connexionAgentSchema = z.object({
   password: motDePasseSchema,
 });
 
+// Changement de mot de passe par un agent connecté (ticket 25).
+export const changementMotDePasseAgentSchema = z.object({
+  ancienMotDePasse: z.string().min(1, "Mot de passe actuel requis"),
+  nouveauMotDePasse: motDePasseSchema,
+});
+
 export const rafraichirSchema = z.object({
   refreshToken: z.string().min(20, "Jeton de rafraîchissement requis"),
 });

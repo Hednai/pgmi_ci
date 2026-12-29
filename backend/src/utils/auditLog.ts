@@ -54,6 +54,10 @@ export const AUDIT_ACTION = {
   ENROLLMENT_CREATE: "ENROLLMENT_CREATE",
   ENROLLMENT_STATUS_CHANGE: "ENROLLMENT_STATUS_CHANGE",
   REFERENTIAL_UPDATE: "REFERENTIAL_UPDATE",
+  // Back-office de gestion des agents (ticket 25)
+  AGENT_CREATE: "AGENT_CREATE",
+  AGENT_UPDATE: "AGENT_UPDATE",
+  AGENT_PASSWORD_CHANGE: "AGENT_PASSWORD_CHANGE",
   QR_VERIFICATION: "QR_VERIFICATION",
   // Lecture d'une pièce jointe : le fichier est une pièce d'identité ou un
   // certificat, sa consultation est une action sensible au sens de R14.

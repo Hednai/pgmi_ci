@@ -32,6 +32,7 @@ import { seaServiceRouter } from "./features/embarkations/embarkations.route.js"
 import { relevesRouter } from "./features/navigation/navigation.route.js";
 import { demandesRouter } from "./features/requests/requests.route.js";
 import { conversationsRouter } from "./features/conversations/conversations.route.js";
+import { adminRouter } from "./features/admin/admin.route.js";
 import { verificationRouter } from "./features/verification/verification.route.js";
 import { referentielsRouter } from "./features/referentials/referentials.route.js";
 import { conformiteRouter } from "./features/compliance/compliance.route.js";
@@ -221,6 +222,7 @@ app.use("/api/conformite", conformiteRouter);
 app.use("/api/formations", formationsRouter);
 app.use("/api/dashboard", dashboardRouter);
 app.use("/api/audit", auditRouter);
+app.use("/api/admin", adminRouter);
 
 // Flux temps réel. Monté après les autres routes API : il ne sert aucune
 // donnée, il ne fait qu'annoncer un changement aux écrans concernés.

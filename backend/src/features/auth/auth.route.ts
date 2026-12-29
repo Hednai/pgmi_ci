@@ -14,6 +14,7 @@ import {
   demandeCodeMotDePasseSchema,
   reinitialisationMotDePasseSchema,
   connexionAgentSchema,
+  changementMotDePasseAgentSchema,
   rafraichirSchema,
 } from "./auth.validation.js";
 import {
@@ -22,6 +23,7 @@ import {
   demanderCodeMotDePasse,
   reinitialiserMotDePasse,
   connexionAgent,
+  changerMotDePasse,
   deconnexionAgent,
   rafraichir,
   profilCourant,
@@ -41,6 +43,14 @@ authRouter.post("/marin/mot-de-passe", loginLimiter, validateBody(reinitialisati
 
 authRouter.post("/agent/login", loginLimiter, validateBody(connexionAgentSchema), connexionAgent);
 authRouter.post("/agent/logout", requireAgent, deconnexionAgent);
+
+// Changement de mot de passe par l'agent connecté (ticket 25)
+authRouter.post(
+  "/agent/mot-de-passe",
+  requireAgent,
+  validateBody(changementMotDePasseAgentSchema),
+  changerMotDePasse,
+);
 
 // Le rafraîchissement était le seul point d'entrée non plafonné de
 // l'authentification. Le plafond est posé par session présentée, pas par

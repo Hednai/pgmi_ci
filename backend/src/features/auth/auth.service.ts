@@ -316,6 +316,9 @@ export const connecterAgent = async (email: string, motDePasse: string) => {
       lastName: agent.lastName,
       role: agent.role,
       roleLabel: AGENT_ROLE_LABELS[agent.role as AgentRole] ?? agent.role,
+      // Vrai pour un compte créé avec un mot de passe temporaire : le client
+      // impose alors le changement avant d'ouvrir le poste (ticket 25).
+      mustChangePassword: agent.mustChangePassword,
       // Habilitations resolues des la connexion : sans elles, le menu
       // lateral de l'agent ne contient que le tableau de bord jusqu'au
       // premier rechargement de page.
@@ -330,6 +333,41 @@ export const connecterAgent = async (email: string, motDePasse: string) => {
     accessToken: signAccessToken(charge),
     refreshToken: signRefreshToken(charge),
   };
+};
+
+// Changement de mot de passe par l'agent lui-même (ticket 25). Lève le
+// drapeau mustChangePassword, ce qui débloque le poste après un compte créé
+// avec un mot de passe temporaire. Le mot de passe actuel est revérifié.
+export const changerMotDePasseAgent = async (
+  agentId: string,
+  ancienMotDePasse: string,
+  nouveauMotDePasse: string,
+) => {
+  const agent = await prisma.agent.findUnique({
+    where: { id: agentId },
+    select: { id: true, passwordHash: true },
+  });
+  if (!agent) throw new UnauthorizedError("Identifiants incorrects.");
+
+  const valide = await verifyPassword(ancienMotDePasse, agent.passwordHash);
+  if (!valide) throw new UnauthorizedError("Mot de passe actuel incorrect.");
+
+  await prisma.agent.update({
+    where: { id: agentId },
+    data: {
+      passwordHash: await hashPassword(nouveauMotDePasse),
+      mustChangePassword: false,
+    },
+  });
+
+  await logAction({
+    actorType: "AGENT",
+    actorId: agentId,
+    action: AUDIT_ACTION.AGENT_PASSWORD_CHANGE,
+    targetType: "Agent",
+    targetId: agentId,
+    metadata: { parLAgent: true },
+  });
 };
 
 // Déconnexion serveur d'un agent : tous ses jetons déjà émis sont invalidés
