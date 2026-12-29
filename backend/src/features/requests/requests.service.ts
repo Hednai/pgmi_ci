@@ -22,6 +22,10 @@ import type { RequestStatus, SubmittedByRole } from "../../domain/status.js";
 import { ARSTM_ROLES, DGAM_DECISION_ROLES } from "../../domain/roles.js";
 import type { AgentRole } from "../../domain/roles.js";
 import { composerMotifRejet } from "../../domain/motifsRejet.js";
+import {
+  conditionsPropositionManquantes,
+  LIBELLE_CONDITION,
+} from "../../domain/conditionsProposition.js";
 import { genererReferenceDemande } from "../../utils/reference.js";
 import { instructionAutorisee, piecesNonConsultees } from "../../domain/rules.js";
 import { STOCKAGE } from "../../config/constants.js";
@@ -527,7 +531,8 @@ export const proposerValidation = async (
 ) => {
   const demande = await prisma.renewalRequest.findUnique({
     where: { id: requestId },
-    include: { certificateType: true, payments: true },
+    // Les pièces sont comptées ici pour le contrôle de complétude (ticket 110)
+    include: { certificateType: true, payments: true, attachments: { select: { id: true } } },
   });
   if (!demande) throw new NotFoundError("Demande introuvable.");
 
@@ -547,10 +552,22 @@ export const proposerValidation = async (
     );
   }
 
-  // R8 : pas de proposition sans règlement des frais dus.
-  if (demande.feeAmount > 0) {
-    const paye = demande.payments.some((paiement) => paiement.status === PAYMENT_STATUS.PAID);
-    if (!paye) throw new BusinessRuleError("Les frais de dossier ne sont pas réglés.", "R8");
+  // Conditions de proposition (ticket 110) : frais en ligne payés et
+  // confirmés, pièce obligatoire présente selon le type, aucun manquement
+  // ouvert. La même liste désactive le bouton côté agent.
+  const manquantes = conditionsPropositionManquantes({
+    type: demande.type,
+    status: demande.status,
+    feeAmount: demande.feeAmount,
+    fraisRegles:
+      demande.feeAmount <= 0 ||
+      demande.payments.some((paiement) => paiement.status === PAYMENT_STATUS.PAID),
+    sourceDocumentId: demande.sourceDocumentId,
+    nombrePieces: demande.attachments.length,
+  });
+  if (manquantes.length > 0) {
+    const details = manquantes.map((code) => LIBELLE_CONDITION[code]).join(" ; ");
+    throw new BusinessRuleError(`Conditions de proposition non réunies : ${details}.`, "R8");
   }
 
   // Seul l'état IN_REVIEW ouvre sur PENDING_APPROVAL. Un dossier encore

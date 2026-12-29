@@ -15,7 +15,7 @@ import { EnteteAgent, BarreFiltres, PanneauTraitement } from "../../components/l
 import { PieceJointe } from "../../components/molecules/PieceJointe.js";
 import { useFluxTempsReel } from "../../hooks/useFluxTempsReel.js";
 import { EVENEMENTS_ECRAN } from "../../lib/evenements.js";
-import { actionsAgent, MOTIFS_REJET, MOTIF_REJET_AUTRE } from "../../lib/demandes.js";
+import { actionsAgent, conditionsPropositionManquantes, MOTIFS_REJET, MOTIF_REJET_AUTRE } from "../../lib/demandes.js";
 import { useAuthStore } from "../../stores/authStore.js";
 import { dateCourte, initiales, montant } from "../../lib/format.js";
 import type { Demande, Pagine } from "../../types/api.js";
@@ -95,6 +95,10 @@ export function DemandesAgentPage() {
   // Gestes ouverts sur le dossier sélectionné, déduits de la matrice de
   // transitions du serveur plutôt que de listes tenues à la main ici.
   const actions = selection ? actionsAgent(selection) : null;
+
+  // Conditions non réunies pour proposer ce dossier (ticket 110). Tant que la
+  // liste n'est pas vide, le bouton « Proposer » est désactivé avec le détail.
+  const blocagesProposition = selection ? conditionsPropositionManquantes(selection) : [];
 
   return (
     <div>
@@ -220,6 +224,17 @@ export function DemandesAgentPage() {
               {libelle(t.agent.prochaineEtapeAgent, selection.status)}
             </Alerte>
 
+            {/* Pourquoi « Proposer » est désactivé, le cas échéant (ticket 110). */}
+            {!actions.clos && actions.proposer && blocagesProposition.length > 0 && (
+              <Alerte ton="alerte" titre={t.agent.propositionBloquee}>
+                <ul className="list-disc space-y-0.5 pl-4">
+                  {blocagesProposition.map(function (code) {
+                    return <li key={code}>{t.agent.blocageProposition[code]}</li>;
+                  })}
+                </ul>
+              </Alerte>
+            )}
+
             {actions.clos ? (
               <Alerte ton="info">{t.agent.etapeBloquee}</Alerte>
             ) : (
@@ -256,9 +271,11 @@ export function DemandesAgentPage() {
                     {t.agent.renvoyer}
                   </Button>
                 )}
-                {/* L'instructeur propose la validation, il ne délivre pas. */}
+                {/* L'instructeur propose la validation, il ne délivre pas. Le
+                    bouton reste désactivé tant qu'une condition manque (ticket 110). */}
                 {actions.proposer && (
                   <Button variante="succes" chargement={action}
+                    disabled={blocagesProposition.length > 0}
                     onClick={() => executer("proposition", { reason: motif || undefined })}>
                     {t.agent.proposer}
                   </Button>

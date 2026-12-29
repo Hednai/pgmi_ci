@@ -75,6 +75,44 @@ const STATUTS_DECISION: string[] = [
   REQUEST_STATUS.INFO_REQUESTED,
 ];
 
+// Conditions de proposition, recopiées de backend/src/domain/conditionsProposition.ts
+// (ticket 110). Le libellé vit dans l'i18n (t.agent.blocageProposition).
+export const CONDITION_PROPOSITION = {
+  FRAIS_NON_REGLES: "FRAIS_NON_REGLES",
+  DOCUMENT_SOURCE_MANQUANT: "DOCUMENT_SOURCE_MANQUANT",
+  PIECE_MANQUANTE: "PIECE_MANQUANTE",
+  MANQUEMENT_OUVERT: "MANQUEMENT_OUVERT",
+} as const;
+
+// Types de demande qui renouvellent ou remplacent un document : le document
+// source en est la pièce obligatoire. La première délivrance exige à la
+// place une pièce justificative jointe.
+const TYPES_AVEC_DOCUMENT_SOURCE: string[] = ["RENEWAL", "DUPLICATE", "UPGRADE"];
+
+// Conditions non réunies pour proposer ce dossier. Liste vide : proposable.
+// Même logique que le serveur, qui refuse une proposition incomplète.
+export const conditionsPropositionManquantes = (demande: Demande): string[] => {
+  const manquantes: string[] = [];
+
+  if (demande.feeAmount > 0 && !fraisRegles(demande)) {
+    manquantes.push(CONDITION_PROPOSITION.FRAIS_NON_REGLES);
+  }
+
+  if (TYPES_AVEC_DOCUMENT_SOURCE.includes(demande.type)) {
+    if (!demande.sourceDocumentId) {
+      manquantes.push(CONDITION_PROPOSITION.DOCUMENT_SOURCE_MANQUANT);
+    }
+  } else if (demande.attachments.length === 0) {
+    manquantes.push(CONDITION_PROPOSITION.PIECE_MANQUANTE);
+  }
+
+  if (demande.status === REQUEST_STATUS.INFO_REQUESTED) {
+    manquantes.push(CONDITION_PROPOSITION.MANQUEMENT_OUVERT);
+  }
+
+  return manquantes;
+};
+
 export interface ActionsAgent {
   // Prendre en charge le dossier, ou reprendre son examen
   instruire: boolean;
@@ -117,10 +155,10 @@ export const actionsAgent = (demande: Demande): ActionsAgent => {
       !clos && regle && peutAller(statut, REQUEST_STATUS.INFO_REQUESTED),
     rejeter: !clos && peutAller(statut, REQUEST_STATUS.REJECTED),
     // La proposition reste réservée aux dossiers déjà pris en charge. Le
-    // serveur l'accepterait dès SUBMITTED, en parcourant les étapes
-    // manquantes, mais proposer un dossier sans l'avoir ouvert n'est pas un
-    // geste que l'écran doit offrir.
-    proposer: !clos && regle && STATUTS_DECISION.includes(statut),
+    // bouton reste visible même quand une condition manque : il est alors
+    // désactivé avec l'explication (ticket 110), plutôt que caché. Les
+    // conditions elles-mêmes sont calculées par conditionsPropositionManquantes.
+    proposer: !clos && STATUTS_DECISION.includes(statut),
     // L'approbation finale n'est ouverte que sur un dossier déjà proposé. La
     // réserve au superviseur se fait dans l'écran, à partir de son rôle.
     approuver: !clos && statut === REQUEST_STATUS.PENDING_APPROVAL,

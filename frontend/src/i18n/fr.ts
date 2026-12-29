@@ -540,6 +540,14 @@ export const fr = {
     champTraitement: "Précision ou commentaire",
     champTraitementAide:
       "Selon l'action : détail du rejet (envoyé au marin), commentaire de renvoi à l'instructeur, ou pièces demandées au marin.",
+    propositionBloquee: "Proposition impossible pour l'instant :",
+    blocageProposition: {
+      FRAIS_NON_REGLES: "Frais en ligne non réglés : le paiement doit être confirmé.",
+      DOCUMENT_SOURCE_MANQUANT: "Document à renouveler non rattaché à la demande.",
+      PIECE_MANQUANTE: "Aucune pièce justificative jointe au dossier.",
+      MANQUEMENT_OUVERT:
+        "Pièces complémentaires en attente : reprenez l'instruction avant de proposer.",
+    } as Record<string, string>,
     motifRequisPourGestes: "Renseignez un motif pour demander des pièces ou rejeter la demande.",
     piecesAttendues: "Pièces attendues",
     verifier: "Vérifier",
