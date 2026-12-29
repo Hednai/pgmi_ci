@@ -4,6 +4,8 @@
 // ============================================
 import { z } from "zod";
 import { REQUEST_TYPE, REQUEST_STATUS } from "../../domain/status.js";
+import { MOTIF_REJET, MOTIFS_REJET } from "../../domain/motifsRejet.js";
+import type { MotifRejet } from "../../domain/motifsRejet.js";
 import { reglementSchema } from "../../services/payment/payment.validation.js";
 import { fichierSchema } from "../documents/documents.validation.js";
 import { MAX_ATTACHMENTS_PER_REQUEST } from "../../domain/rules.js";
@@ -48,8 +50,26 @@ export const decisionSchema = z.object({
   reason: z.string().trim().max(500).optional(),
 });
 
-export const rejetDemandeSchema = z.object({
-  reason: z.string().trim().min(5, "Le motif de rejet est obligatoire").max(500),
+// Le rejet se fait sur un motif de la liste (ticket 108), assorti d'un
+// détail. Le détail est obligatoire pour « Autre », facultatif sinon.
+export const rejetDemandeSchema = z
+  .object({
+    motifCode: z.enum(MOTIFS_REJET as [MotifRejet, ...MotifRejet[]]),
+    detail: z.string().trim().max(500).optional(),
+  })
+  .refine(
+    (valeur) => valeur.motifCode !== MOTIF_REJET.AUTRE || (valeur.detail?.length ?? 0) >= 5,
+    { message: "Précisez le motif (au moins 5 caractères).", path: ["detail"] },
+  );
+
+// Renvoi d'un dossier proposé à son instructeur (ticket 109) : le
+// commentaire qui dit ce qu'il faut revoir est obligatoire.
+export const renvoiDemandeSchema = z.object({
+  commentaire: z
+    .string()
+    .trim()
+    .min(5, "Un commentaire est obligatoire pour renvoyer le dossier.")
+    .max(500),
 });
 
 export const complementSchema = z.object({
@@ -64,6 +84,7 @@ export const filtreDemandesSchema = z.object({
       REQUEST_STATUS.ASSIGNED,
       REQUEST_STATUS.IN_REVIEW,
       REQUEST_STATUS.INFO_REQUESTED,
+      REQUEST_STATUS.PENDING_APPROVAL,
       REQUEST_STATUS.APPROVED,
       REQUEST_STATUS.DOCUMENT_AVAILABLE,
       REQUEST_STATUS.REJECTED,

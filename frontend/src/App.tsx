@@ -57,6 +57,9 @@ const NouvelleDemandePage = lazy(async function () {
 const PaiementPage = lazy(async function () {
   return { default: (await import("./pages/marin/PaiementPage.js")).PaiementPage };
 });
+const MessagesPage = lazy(async function () {
+  return { default: (await import("./pages/marin/MessagesPage.js")).MessagesPage };
+});
 
 const ConnexionAgentPage = lazy(async function () {
   return { default: (await import("./pages/agent/ConnexionAgentPage.js")).ConnexionAgentPage };
@@ -86,6 +89,11 @@ const ReferentielsPage = lazy(async function () {
 const JournalPage = lazy(async function () {
   return { default: (await import("./pages/agent/JournalPage.js")).JournalPage };
 });
+const ConversationsAgentPage = lazy(async function () {
+  return {
+    default: (await import("./pages/agent/ConversationsAgentPage.js")).ConversationsAgentPage,
+  };
+});
 
 const VerificationPage = lazy(async function () {
   return { default: (await import("./pages/public/VerificationPage.js")).VerificationPage };
@@ -99,6 +107,7 @@ const PERMISSIONS_VERIFICATIONS = ["document:verifier", "embarquement:verifier"]
 const PERMISSIONS_ARSTM = ["formation:planifier", "eleve:inscrire"];
 const PERMISSIONS_REFERENTIELS = ["referentiel:gerer"];
 const PERMISSIONS_JOURNAL = ["audit:consulter"];
+const PERMISSIONS_MESSAGES = ["demande:instruire"];
 
 const App = () => {
   const restaurerSession = useAuthStore((etat) => etat.restaurerSession);
@@ -135,6 +144,7 @@ const App = () => {
           <Route path="/formations" element={<FormationsPage />} />
           <Route path="/profil" element={<ProfilPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
+          <Route path="/messages" element={<MessagesPage />} />
           <Route path="/demandes" element={<DemandesPage />} />
           <Route path="/demandes/nouvelle" element={<NouvelleDemandePage />} />
           <Route path="/demandes/:id/paiement" element={<PaiementPage />} />
@@ -163,6 +173,14 @@ const App = () => {
             element={
               <RouteAgent permissions={PERMISSIONS_MARINS}>
                 <MarinsAgentPage />
+              </RouteAgent>
+            }
+          />
+          <Route
+            path="conversations"
+            element={
+              <RouteAgent permissions={PERMISSIONS_MESSAGES}>
+                <ConversationsAgentPage />
               </RouteAgent>
             }
           />

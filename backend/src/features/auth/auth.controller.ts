@@ -11,6 +11,7 @@ import {
   emettreCodeMotDePasse,
   reinitialiserMotDePasseMarin,
   connecterAgent,
+  changerMotDePasseAgent,
   deconnecterAgent,
   rafraichirJeton,
 } from "./auth.service.js";
@@ -70,6 +71,16 @@ export const connexionAgent = asyncHandler(async (req: Request, res: Response) =
 export const deconnexionAgent = asyncHandler(async (req: Request, res: Response) => {
   await deconnecterAgent(req.acteur?.id ?? "");
   res.status(200).json({ success: true, message: "Déconnexion effectuée." });
+});
+
+// Changement de mot de passe par l'agent connecté (ticket 25)
+export const changerMotDePasse = asyncHandler(async (req: Request, res: Response) => {
+  await changerMotDePasseAgent(
+    req.acteur?.id ?? "",
+    req.body.ancienMotDePasse,
+    req.body.nouveauMotDePasse,
+  );
+  res.status(200).json({ success: true, message: "Mot de passe mis à jour." });
 });
 
 // POST /api/auth/refresh

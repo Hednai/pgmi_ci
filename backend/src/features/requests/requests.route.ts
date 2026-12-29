@@ -18,6 +18,7 @@ import {
   assignationSchema,
   decisionSchema,
   rejetDemandeSchema,
+  renvoiDemandeSchema,
   complementSchema,
   filtreDemandesSchema,
 } from "./requests.validation.js";
@@ -33,7 +34,9 @@ import {
   assigner,
   instruire,
   complement,
+  proposer,
   approuver,
+  renvoyer,
   rejeter,
   encaisser,
 } from "./requests.controller.js";
@@ -95,12 +98,31 @@ demandesRouter.post(
   validateBody(complementSchema),
   complement,
 );
+// L'agent instructeur propose la validation : le dossier passe en attente
+// d'approbation sans être délivré (circuit maker-checker).
 demandesRouter.post(
-  "/:id/approbation",
+  "/:id/proposition",
   requireAgent,
   requireRole(...DGAM_DECISION_ROLES),
   validateBody(decisionSchema),
+  proposer,
+);
+// L'approbation finale, qui délivre le document, est réservée au superviseur.
+demandesRouter.post(
+  "/:id/approbation",
+  requireAgent,
+  requireRole(AGENT_ROLE.DGAM_SUPERVISOR),
+  validateBody(decisionSchema),
   approuver,
+);
+// Troisième issue du superviseur : renvoyer le dossier proposé à son
+// instructeur, avec un commentaire. Réservée au superviseur.
+demandesRouter.post(
+  "/:id/renvoi",
+  requireAgent,
+  requireRole(AGENT_ROLE.DGAM_SUPERVISOR),
+  validateBody(renvoiDemandeSchema),
+  renvoyer,
 );
 demandesRouter.post(
   "/:id/rejet",

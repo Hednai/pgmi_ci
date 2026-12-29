@@ -28,15 +28,29 @@ describe("Matrice des habilitations", () => {
     expect(permissionsDuRole(undefined)).toEqual([]);
   });
 
-  it("réserve la décision sur une demande à la DGAM (R21)", () => {
-    expect(aPermission(AGENT_ROLE.DGAM_AGENT, PERMISSION.DEMANDE_DECIDER)).toBe(true);
-    expect(aPermission(AGENT_ROLE.ARSTM_MANAGER, PERMISSION.DEMANDE_DECIDER)).toBe(false);
-    expect(aPermission(AGENT_ROLE.ARSTM_REGISTRAR, PERMISSION.DEMANDE_DECIDER)).toBe(false);
+  it("scinde la décision : l'agent propose, seul le superviseur approuve (maker-checker)", () => {
+    // L'agent instruit et propose, mais n'approuve jamais lui-même.
+    expect(aPermission(AGENT_ROLE.DGAM_AGENT, PERMISSION.DEMANDE_PROPOSER)).toBe(true);
+    expect(aPermission(AGENT_ROLE.DGAM_AGENT, PERMISSION.DEMANDE_APPROUVER)).toBe(false);
+    // L'approbation est réservée au superviseur.
+    expect(aPermission(AGENT_ROLE.DGAM_SUPERVISOR, PERMISSION.DEMANDE_APPROUVER)).toBe(true);
   });
 
-  it("interdit à l'administrateur plateforme d'instruire une demande", () => {
-    expect(aPermission(AGENT_ROLE.PLATFORM_ADMIN, PERMISSION.DEMANDE_DECIDER)).toBe(false);
+  it("réserve la proposition et l'approbation à la DGAM (R21)", () => {
+    expect(aPermission(AGENT_ROLE.ARSTM_MANAGER, PERMISSION.DEMANDE_PROPOSER)).toBe(false);
+    expect(aPermission(AGENT_ROLE.ARSTM_REGISTRAR, PERMISSION.DEMANDE_APPROUVER)).toBe(false);
+  });
+
+  it("interdit à l'administrateur plateforme d'instruire ou d'approuver une demande", () => {
+    expect(aPermission(AGENT_ROLE.PLATFORM_ADMIN, PERMISSION.DEMANDE_APPROUVER)).toBe(false);
     expect(aPermission(AGENT_ROLE.PLATFORM_ADMIN, PERMISSION.DEMANDE_INSTRUIRE)).toBe(false);
+  });
+
+  it("réserve l'approbation finale au seul superviseur", () => {
+    const porteurs = ALL_AGENT_ROLES.filter((role) =>
+      aPermission(role, PERMISSION.DEMANDE_APPROUVER),
+    );
+    expect(porteurs).toEqual([AGENT_ROLE.DGAM_SUPERVISOR]);
   });
 
   it("interdit à l'administrateur métier tout accès nominatif au registre", () => {

@@ -345,6 +345,7 @@ export interface Demande {
   submittedByRole: string;      // Qui a soumis : MARIN ou ARSTM
   decisionReason: string | null;
   additionalInfo: string | null; // Message de l'agent pour pièces complémentaires
+  sourceDocumentId: string | null; // Document à renouveler, pour les renouvellements
   createdAt: string;
   certificateType: TypeCertificat;
   marin?: MarinResume;

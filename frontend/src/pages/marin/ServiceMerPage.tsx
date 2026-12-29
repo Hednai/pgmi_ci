@@ -60,7 +60,7 @@ export function ServiceMerPage() {
   // Erreurs de validation rattachées à un champ du formulaire de déclaration
   const [erreursChamps, setErreursChamps] = useState(AUCUNE_ERREUR.parChamp);
   const [envoi, setEnvoi] = useState(false);
-  const { fonctions, charger, baremeService } = useReferentielStore();
+  const { fonctions, typesNavire, charger, baremeService } = useReferentielStore();
 
   // Frais de validation d'un mouvement, lus une fois pour tout l'écran. La
   // grille tarifaire est déjà chargée par le magasin des référentiels : il
@@ -109,6 +109,7 @@ export function ServiceMerPage() {
         ...formulaire,
         imoNumber: formulaire.imoNumber || undefined,
         fonctionId: formulaire.fonctionId || undefined,
+        vesselType: formulaire.vesselType || undefined,
       });
       setOuvert(false);
       setFormulaire({ vesselName: "", imoNumber: "", flag: "", vesselType: "", fonctionId: "", startDate: "", endDate: "" });
@@ -179,6 +180,15 @@ export function ServiceMerPage() {
               onChange={function (e) { setFormulaire({ ...formulaire, fonctionId: e.target.value }); }}>
               <option value="">—</option>
               {fonctions?.map(function (f) { return <option key={f.id} value={f.id}>{f.label}</option>; })}
+            </SelectField>
+            {/* Type de navire : liste figée du domaine, servie par les
+                référentiels. Facultatif, le code est stocké et seul le libellé
+                français est affiché ensuite (ticket 34). */}
+            <SelectField label={t.serviceMer.typeNavire} value={formulaire.vesselType}
+              erreur={erreursChamps.vesselType}
+              onChange={function (e) { setFormulaire({ ...formulaire, vesselType: e.target.value }); }}>
+              <option value="">—</option>
+              {typesNavire?.map(function (type) { return <option key={type.code} value={type.code}>{type.label}</option>; })}
             </SelectField>
             <div className="grid grid-cols-2 gap-3">
               <InputField label={t.serviceMer.debut} type="date" value={formulaire.startDate}

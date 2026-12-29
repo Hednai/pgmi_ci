@@ -38,6 +38,12 @@ const MENU: EntreeMenu[] = [
     permissions: ["marin:rechercher"],
   },
   {
+    chemin: "/agent/conversations",
+    libelle: t.navigation.messages,
+    icone: "notifications",
+    permissions: ["demande:instruire"],
+  },
+  {
     chemin: "/agent/verifications",
     libelle: t.navigation.verifications,
     icone: "verifications",

@@ -18,6 +18,8 @@ export const EVENEMENT = {
   EMBARQUEMENT_STATUT: "embarquement.statut",
   FORMATION_SESSION_OUVERTE: "formation.session.ouverte",
   FORMATION_SESSION_STATUT: "formation.session.statut",
+  // Nouveau message dans une conversation marin / DGAM (ticket 23)
+  MESSAGE_NOUVEAU: "message.nouveau",
 } as const;
 
 export type Evenement = (typeof EVENEMENT)[keyof typeof EVENEMENT];
@@ -52,6 +54,10 @@ export const EVENEMENTS_ECRAN = {
     EVENEMENT.EMBARQUEMENT_STATUT,
   ],
   ARSTM: [EVENEMENT.FORMATION_SESSION_OUVERTE, EVENEMENT.FORMATION_SESSION_STATUT],
+  // Messagerie (ticket 23) : un nouveau message rafraîchit la file et le fil
+  // ouvert, des deux côtés.
+  MESSAGES_MARIN: [EVENEMENT.MESSAGE_NOUVEAU],
+  CONVERSATIONS_AGENT: [EVENEMENT.MESSAGE_NOUVEAU],
   TABLEAU_BORD_AGENT: [
     EVENEMENT.DEMANDE_CREEE,
     EVENEMENT.DEMANDE_STATUT,

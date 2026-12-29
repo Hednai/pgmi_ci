@@ -9,13 +9,14 @@ import { repartirErreurs, AUCUNE_ERREUR } from "../../lib/erreursFormulaire.js";
 import { Card, EtatVide } from "../../components/atoms/Card.js";
 import { BadgeStatut } from "../../components/atoms/Badge.js";
 import { Button } from "../../components/atoms/Button.js";
-import { TextAreaField } from "../../components/atoms/Field.js";
+import { SelectField, TextAreaField } from "../../components/atoms/Field.js";
 import { Alerte, EtatChargement } from "../../components/atoms/Feedback.js";
 import { EnteteAgent, BarreFiltres, PanneauTraitement } from "../../components/layouts/EnteteAgent.js";
 import { PieceJointe } from "../../components/molecules/PieceJointe.js";
 import { useFluxTempsReel } from "../../hooks/useFluxTempsReel.js";
 import { EVENEMENTS_ECRAN } from "../../lib/evenements.js";
-import { actionsAgent } from "../../lib/demandes.js";
+import { actionsAgent, conditionsPropositionManquantes, MOTIFS_REJET, MOTIF_REJET_AUTRE } from "../../lib/demandes.js";
+import { useAuthStore } from "../../stores/authStore.js";
 import { dateCourte, initiales, montant } from "../../lib/format.js";
 import type { Demande, Pagine } from "../../types/api.js";
 
@@ -24,6 +25,7 @@ const FILTRES = [
   { valeur: "SUBMITTED", libelle: t.demandes.statut.SUBMITTED },
   { valeur: "ASSIGNED", libelle: t.demandes.statut.ASSIGNED },
   { valeur: "IN_REVIEW", libelle: t.demandes.statut.IN_REVIEW },
+  { valeur: "PENDING_APPROVAL", libelle: t.demandes.statut.PENDING_APPROVAL },
   { valeur: "AWAITING_PAYMENT", libelle: t.demandes.statut.AWAITING_PAYMENT },
 ];
 
@@ -32,10 +34,17 @@ export function DemandesAgentPage() {
   const [filtre, setFiltre] = useState("");
   const [selection, setSelection] = useState<Demande | null>(null);
   const [motif, setMotif] = useState("");
+  // Motif de rejet choisi dans la liste (ticket 108), distinct du détail libre.
+  const [motifRejet, setMotifRejet] = useState("");
   const [erreur, setErreur] = useState("");
   // Erreurs de validation du serveur rattachées à leur champ
   const [erreursChamps, setErreursChamps] = useState(AUCUNE_ERREUR.parChamp);
   const [action, setAction] = useState(false);
+
+  // Le rôle décide des gestes ouverts : seul un superviseur approuve une
+  // demande proposée (circuit maker-checker).
+  const agent = useAuthStore((etat) => etat.agent);
+  const estSuperviseur = agent?.role === "DGAM_SUPERVISOR";
 
   const charger = async (statut: string) => {
     const donnees = await api.get<Pagine<Demande>>(
@@ -64,6 +73,7 @@ export function DemandesAgentPage() {
       await api.post(`/api/demandes/${selection.id}/${chemin}`, corps);
       setSelection(null);
       setMotif("");
+      setMotifRejet("");
       await charger(filtre);
     } catch (err) {
       // Une erreur de champ du serveur se pose sous le champ motif, le reste
@@ -85,6 +95,10 @@ export function DemandesAgentPage() {
   // Gestes ouverts sur le dossier sélectionné, déduits de la matrice de
   // transitions du serveur plutôt que de listes tenues à la main ici.
   const actions = selection ? actionsAgent(selection) : null;
+
+  // Conditions non réunies pour proposer ce dossier (ticket 110). Tant que la
+  // liste n'est pas vide, le bouton « Proposer » est désactivé avec le détail.
+  const blocagesProposition = selection ? conditionsPropositionManquantes(selection) : [];
 
   return (
     <div>
@@ -108,7 +122,7 @@ export function DemandesAgentPage() {
               <tbody className="divide-y divide-bordure">
                 {resultat.items.map(function afficherLigne(demande) {
                   return (
-                    <tr key={demande.id} onClick={function () { setSelection(demande); }}
+                    <tr key={demande.id} onClick={function () { setSelection(demande); setMotif(""); setMotifRejet(""); }}
                       className="cursor-pointer transition-colors hover:bg-fond">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2.5">
@@ -163,6 +177,15 @@ export function DemandesAgentPage() {
 
             {selection.reason && <Alerte ton="info">{selection.reason}</Alerte>}
 
+            {/* Commentaire laissé par le superviseur en renvoyant le dossier
+                à l'instruction (ticket 109). Visible tant que le dossier est
+                en examen, jamais côté marin. */}
+            {selection.status === "IN_REVIEW" && selection.decisionReason && (
+              <Alerte ton="alerte" titre={t.agent.renvoyeParSuperviseur}>
+                {selection.decisionReason}
+              </Alerte>
+            )}
+
             {/* Pièces jointes du dossier, consultables et téléchargeables. */}
             <div className="space-y-1.5">
               <p className="text-xs font-semibold text-navy">{t.agent.piecesJointes}</p>
@@ -175,8 +198,22 @@ export function DemandesAgentPage() {
               )}
             </div>
 
-            <TextAreaField label={t.agent.motifRejet} aide={t.agent.motifObligatoire}
-              erreur={erreursChamps.reason ?? erreursChamps.message}
+            {/* Motif de rejet en liste (ticket 108). Présent dès qu'un rejet
+                est possible pour cet acteur ; le détail se saisit en dessous. */}
+            {actions.rejeter && (selection.status !== "PENDING_APPROVAL" || estSuperviseur) && (
+              <SelectField label={t.agent.motifRejet} value={motifRejet}
+                onChange={(e) => setMotifRejet(e.target.value)}>
+                <option value="">{t.agent.motifRejetChoisir}</option>
+                {MOTIFS_REJET.map(function (code) {
+                  return <option key={code} value={code}>{t.agent.motifsRejet[code]}</option>;
+                })}
+              </SelectField>
+            )}
+
+            {/* Champ libre partagé : détail du rejet, commentaire de renvoi,
+                ou pièces demandées au marin selon le bouton actionné. */}
+            <TextAreaField label={t.agent.champTraitement} aide={t.agent.champTraitementAide}
+              erreur={erreursChamps.detail ?? erreursChamps.commentaire ?? erreursChamps.message ?? erreursChamps.reason}
               value={motif} onChange={(e) => setMotif(e.target.value)} />
 
             {erreur && <Alerte ton="erreur">{erreur}</Alerte>}
@@ -186,6 +223,25 @@ export function DemandesAgentPage() {
             <Alerte ton={actions.clos ? "info" : "alerte"}>
               {libelle(t.agent.prochaineEtapeAgent, selection.status)}
             </Alerte>
+
+            {/* Pourquoi « Proposer » est désactivé, le cas échéant (ticket 110). */}
+            {!actions.clos && actions.proposer && blocagesProposition.length > 0 && (
+              <Alerte ton="alerte" titre={t.agent.propositionBloquee}>
+                <ul className="list-disc space-y-0.5 pl-4">
+                  {blocagesProposition.map(function (code) {
+                    return <li key={code}>{t.agent.blocageProposition[code]}</li>;
+                  })}
+                </ul>
+              </Alerte>
+            )}
+
+            {/* Condition du champ de précision, écrite au-dessus des boutons
+                qu'elle bloque plutôt que laissée à deviner (ticket 74). */}
+            {!actions.clos &&
+              (actions.demanderComplement || (actions.approuver && estSuperviseur)) &&
+              motif.trim().length < 5 && (
+              <Alerte ton="info">{t.agent.motifRequisPourGestes}</Alerte>
+            )}
 
             {actions.clos ? (
               <Alerte ton="info">{t.agent.etapeBloquee}</Alerte>
@@ -206,13 +262,35 @@ export function DemandesAgentPage() {
                     {t.agent.demanderPieces}
                   </Button>
                 )}
-                {actions.rejeter && (
-                  <Button variante="danger" chargement={action} disabled={motif.trim().length < 5}
-                    onClick={() => executer("rejet", { reason: motif })}>
+                {/* Le rejet d'un dossier déjà proposé revient au superviseur.
+                    Il exige un motif de la liste ; « Autre » impose un détail. */}
+                {actions.rejeter && (selection.status !== "PENDING_APPROVAL" || estSuperviseur) && (
+                  <Button variante="danger" chargement={action}
+                    disabled={!motifRejet || (motifRejet === MOTIF_REJET_AUTRE && motif.trim().length < 5)}
+                    onClick={() => executer("rejet", { motifCode: motifRejet, detail: motif.trim() || undefined })}>
                     {t.agent.rejeter}
                   </Button>
                 )}
-                {actions.approuver && (
+                {/* Troisième issue du superviseur : renvoyer le dossier proposé
+                    à l'instructeur avec un commentaire obligatoire (ticket 109). */}
+                {actions.approuver && estSuperviseur && (
+                  <Button variante="secondaire" chargement={action} disabled={motif.trim().length < 5}
+                    onClick={() => executer("renvoi", { commentaire: motif })}>
+                    {t.agent.renvoyer}
+                  </Button>
+                )}
+                {/* L'instructeur propose la validation, il ne délivre pas. Le
+                    bouton reste désactivé tant qu'une condition manque (ticket 110). */}
+                {actions.proposer && (
+                  <Button variante="succes" chargement={action}
+                    disabled={blocagesProposition.length > 0}
+                    onClick={() => executer("proposition", { reason: motif || undefined })}>
+                    {t.agent.proposer}
+                  </Button>
+                )}
+                {/* L'approbation finale est réservée au superviseur, et jamais
+                    sur un dossier qu'il a lui-même proposé (R6). */}
+                {actions.approuver && estSuperviseur && selection.assignedTo?.id !== agent?.id && (
                   <Button variante="succes" chargement={action}
                     onClick={() => executer("approbation", { reason: motif || undefined })}>
                     {t.agent.approuver}

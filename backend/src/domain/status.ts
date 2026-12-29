@@ -143,6 +143,9 @@ export const REQUEST_STATUS = {
   ASSIGNED: "ASSIGNED",
   IN_REVIEW: "IN_REVIEW",
   INFO_REQUESTED: "INFO_REQUESTED",
+  // L'agent instructeur a proposé la validation ; la demande attend
+  // l'approbation d'un superviseur (circuit maker-checker DGAMP).
+  PENDING_APPROVAL: "PENDING_APPROVAL",
   APPROVED: "APPROVED",
   DOCUMENT_AVAILABLE: "DOCUMENT_AVAILABLE",
   REJECTED: "REJECTED",
@@ -157,8 +160,12 @@ export const REQUEST_TRANSITIONS: Record<RequestStatus, RequestStatus[]> = {
   SUBMITTED: ["AWAITING_PAYMENT", "ASSIGNED", "CANCELLED"],
   AWAITING_PAYMENT: ["ASSIGNED", "CANCELLED"],
   ASSIGNED: ["IN_REVIEW", "INFO_REQUESTED", "REJECTED"],
-  IN_REVIEW: ["INFO_REQUESTED", "APPROVED", "REJECTED"],
+  // L'instructeur ne délivre plus directement : il propose la validation
+  // (PENDING_APPROVAL). Seul un superviseur conclut ensuite (R6, maker-checker).
+  IN_REVIEW: ["INFO_REQUESTED", "PENDING_APPROVAL", "REJECTED"],
   INFO_REQUESTED: ["IN_REVIEW", "REJECTED", "CANCELLED"],
+  // Issues du superviseur : approuver, renvoyer à l'instructeur, ou rejeter.
+  PENDING_APPROVAL: ["APPROVED", "IN_REVIEW", "REJECTED"],
   APPROVED: ["DOCUMENT_AVAILABLE"],
   DOCUMENT_AVAILABLE: [],
   REJECTED: [],
@@ -178,6 +185,7 @@ export const REQUEST_IN_FLIGHT_STATUSES: RequestStatus[] = [
   REQUEST_STATUS.ASSIGNED,
   REQUEST_STATUS.IN_REVIEW,
   REQUEST_STATUS.INFO_REQUESTED,
+  REQUEST_STATUS.PENDING_APPROVAL,
   REQUEST_STATUS.APPROVED,
 ];
 
