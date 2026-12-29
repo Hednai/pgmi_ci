@@ -7,7 +7,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { t } from "../../i18n/index.js";
-import { api, ErreurApi } from "../../lib/apiClient.js";
+import { api } from "../../lib/apiClient.js";
+import { repartirErreurs, AUCUNE_ERREUR } from "../../lib/erreursFormulaire.js";
 import { useAuthStore } from "../../stores/authStore.js";
 import { Button } from "../../components/atoms/Button.js";
 import { Icone } from "../../components/atoms/Icone.js";
@@ -64,6 +65,8 @@ export function ConnexionPage() {
   const [nouveauMotDePasse, setNouveauMotDePasse] = useState("");
   const [canal, setCanal] = useState<CanalCode>("WHATSAPP");
   const [erreur, setErreur] = useState("");
+  // Erreurs de validation du serveur rattachées à leur champ
+  const [erreursChamps, setErreursChamps] = useState(AUCUNE_ERREUR.parChamp);
   const [information, setInformation] = useState("");
   const [chargement, setChargement] = useState(false);
   const [codeDeveloppement, setCodeDeveloppement] = useState<string | undefined>();
@@ -112,11 +115,16 @@ export function ConnexionPage() {
   }
 
   function signaler(err: unknown) {
-    setErreur(err instanceof ErreurApi ? err.message : t.commun.erreurReseau);
+    // Une erreur de champ du serveur se pose sous le champ concerné, le reste
+    // (identifiants invalides, réseau) reste dans le bandeau.
+    const erreurs = repartirErreurs(err, t.commun.erreurReseau);
+    setErreursChamps(erreurs.parChamp);
+    setErreur(erreurs.global);
   }
 
   async function seConnecter() {
     setErreur("");
+    setErreursChamps(AUCUNE_ERREUR.parChamp);
     setChargement(true);
     try {
       ouvrirSession(
@@ -137,6 +145,7 @@ export function ConnexionPage() {
     const canalEffectif = canalChoisi ?? canal;
     if (canalChoisi) setCanal(canalChoisi);
     setErreur("");
+    setErreursChamps(AUCUNE_ERREUR.parChamp);
     setChargement(true);
     try {
       const reponse = await api.post<ReponseCode>(
@@ -156,6 +165,7 @@ export function ConnexionPage() {
   }
 
   async function definirMotDePasse() {
+    setErreursChamps(AUCUNE_ERREUR.parChamp);
     if (nouveauMotDePasse.length < MOT_DE_PASSE_LONGUEUR_MIN) {
       setErreur(t.auth.motDePasseTropCourt);
       return;
@@ -186,6 +196,7 @@ export function ConnexionPage() {
     setNouveauMotDePasse("");
     setCodeDeveloppement(undefined);
     setErreur("");
+    setErreursChamps(AUCUNE_ERREUR.parChamp);
     setInformation("");
   }
 
@@ -206,7 +217,7 @@ export function ConnexionPage() {
               </label>
 
               {/* Le préfixe pays est fixe : le marin ne saisit que son numéro */}
-              <div className="mt-1.5 flex items-center gap-2 rounded-xl bg-fond px-3.5 py-3">
+              <div className={`mt-1.5 flex items-center gap-2 rounded-xl bg-fond px-3.5 py-3 ${erreursChamps.phone ? "border border-erreur" : ""}`}>
                 <span className="shrink-0 text-sm font-semibold text-navy">
                   {t.auth.prefixePays}
                 </span>
@@ -221,11 +232,17 @@ export function ConnexionPage() {
                   onChange={function (evenement) {
                     setNumero(evenement.target.value);
                   }}
+                  aria-invalid={Boolean(erreursChamps.phone)}
                   className="w-full bg-transparent text-sm font-medium text-navy outline-none placeholder:text-ardoise/60"
                 />
               </div>
 
-              <p className="mt-1.5 text-xs text-ardoise">{t.auth.telephoneAide}</p>
+              {/* L'aide s'efface au profit de l'erreur du serveur quand il y en a une */}
+              {erreursChamps.phone ? (
+                <p className="mt-1.5 text-xs font-medium text-erreur">{erreursChamps.phone}</p>
+              ) : (
+                <p className="mt-1.5 text-xs text-ardoise">{t.auth.telephoneAide}</p>
+              )}
             </div>
           )}
 
@@ -234,6 +251,7 @@ export function ConnexionPage() {
               <ChampMotDePasse
                 label={t.auth.motDePasse}
                 autoComplete="current-password"
+                erreur={erreursChamps.password}
                 value={motDePasse}
                 onChange={function (evenement) {
                   setMotDePasse(evenement.target.value);
@@ -261,6 +279,7 @@ export function ConnexionPage() {
                 type="button"
                 onClick={function () {
                   setErreur("");
+                  setErreursChamps(AUCUNE_ERREUR.parChamp);
                   setEtape("demandeCode");
                 }}
                 className="block w-full text-center text-xs font-semibold text-navy-light hover:underline"
@@ -355,6 +374,7 @@ export function ConnexionPage() {
                 label={t.auth.nouveauMotDePasse}
                 aide={t.auth.motDePasseAide}
                 autoComplete="new-password"
+                erreur={erreursChamps.password}
                 value={nouveauMotDePasse}
                 onChange={function (evenement) {
                   setNouveauMotDePasse(evenement.target.value);

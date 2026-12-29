@@ -14,6 +14,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { t, libelle } from "../../i18n/index.js";
 import { api, ErreurApi } from "../../lib/apiClient.js";
+import { repartirErreurs, AUCUNE_ERREUR } from "../../lib/erreursFormulaire.js";
 import { Card, EtatVide } from "../../components/atoms/Card.js";
 import { BadgeStatut } from "../../components/atoms/Badge.js";
 import { Button } from "../../components/atoms/Button.js";
@@ -49,6 +50,9 @@ export function MarinsAgentPage() {
   const [selection, setSelection] = useState<MarinResume | null>(null);
   const [controle, setControle] = useState("");
   const [erreur, setErreur] = useState("");
+  // Erreurs de validation du serveur rattachées à leur champ, partagées par
+  // les trois gestes du panneau (activer, demander pièces, suspendre).
+  const [erreursChamps, setErreursChamps] = useState(AUCUNE_ERREUR.parChamp);
   const [action, setAction] = useState(false);
   // Dossier du marin sélectionné. Nul pendant le chargement.
   const [documents, setDocuments] = useState<DocumentMaritime[] | null>(null);
@@ -128,6 +132,7 @@ export function MarinsAgentPage() {
   // Ouvrir un marin : sélection et chargement du dossier vont ensemble.
   function ouvrirMarin(marin: MarinResume) {
     setErreur("");
+    setErreursChamps(AUCUNE_ERREUR.parChamp);
     setSelection(marin);
     void chargerDossier(marin.id);
   }
@@ -141,6 +146,7 @@ export function MarinsAgentPage() {
   const activer = async () => {
     if (!selection) return;
     setErreur("");
+    setErreursChamps(AUCUNE_ERREUR.parChamp);
     setAction(true);
     try {
       await api.post(`/api/marins/${selection.id}/activation`, { identityCheck: controle });
@@ -148,10 +154,14 @@ export function MarinsAgentPage() {
       setControle("");
       await charger();
     } catch (err) {
+      // Une erreur de champ du serveur se pose sous le champ, le reste reste
+      // dans le bandeau, avec son code de règle comme auparavant.
+      const erreurs = repartirErreurs(err, t.commun.erreurReseau);
+      setErreursChamps(erreurs.parChamp);
       setErreur(
-        err instanceof ErreurApi
-          ? `${err.message}${err.regle ? ` (${err.regle})` : ""}`
-          : t.commun.erreurReseau,
+        erreurs.global && err instanceof ErreurApi && err.regle
+          ? `${erreurs.global} (${err.regle})`
+          : erreurs.global,
       );
     } finally {
       setAction(false);
@@ -163,13 +173,18 @@ export function MarinsAgentPage() {
   const demanderPieces = async () => {
     if (!selection) return;
     setErreur("");
+    setErreursChamps(AUCUNE_ERREUR.parChamp);
     setEnvoiDemande(true);
     try {
       await api.post(`/api/marins/${selection.id}/demande-pieces`, { message: messagePieces });
       setMessagePieces("");
       await chargerDossier(selection.id);
     } catch (err) {
-      setErreur(err instanceof ErreurApi ? err.message : t.commun.erreurReseau);
+      // Une erreur de champ du serveur se pose sous le champ message, le reste
+      // (règle métier, réseau) reste dans le bandeau.
+      const erreurs = repartirErreurs(err, t.commun.erreurReseau);
+      setErreursChamps(erreurs.parChamp);
+      setErreur(erreurs.global);
     } finally {
       setEnvoiDemande(false);
     }
@@ -180,6 +195,7 @@ export function MarinsAgentPage() {
   const suspendre = async () => {
     if (!selection) return;
     setErreur("");
+    setErreursChamps(AUCUNE_ERREUR.parChamp);
     setEnvoiSuspension(true);
     try {
       await api.post(`/api/marins/${selection.id}/suspension`, { reason: motifSuspension });
@@ -187,7 +203,11 @@ export function MarinsAgentPage() {
       setMotifSuspension("");
       await charger();
     } catch (err) {
-      setErreur(err instanceof ErreurApi ? err.message : t.commun.erreurReseau);
+      // Une erreur de champ du serveur se pose sous le champ motif, le reste
+      // (règle métier, réseau) reste dans le bandeau.
+      const erreurs = repartirErreurs(err, t.commun.erreurReseau);
+      setErreursChamps(erreurs.parChamp);
+      setErreur(erreurs.global);
     } finally {
       setEnvoiSuspension(false);
     }
@@ -270,6 +290,7 @@ export function MarinsAgentPage() {
               <>
                 <InputField label={t.agent.pieceVerifiee}
                   aide={fiche?.idNumber ? t.agent.pieceVerifieeAide : t.agent.pieceVerifieeAideVide}
+                  erreur={erreursChamps.identityCheck}
                   value={controle} onChange={(e) => setControle(e.target.value)} obligatoire />
                 {erreur && <Alerte ton="erreur">{erreur}</Alerte>}
                 {/* La condition qui désactive le bouton est écrite au-dessus
@@ -293,6 +314,7 @@ export function MarinsAgentPage() {
                     label={t.agent.motifSuspension}
                     aide={t.agent.motifSuspensionAide}
                     placeholder={t.agent.motifSuspensionPlaceholder}
+                    erreur={erreursChamps.reason}
                     value={motifSuspension}
                     onChange={(e) => setMotifSuspension(e.target.value)}
                     obligatoire
@@ -348,6 +370,7 @@ export function MarinsAgentPage() {
                   label={t.agent.messagePiecesLabel}
                   aide={t.agent.messagePiecesAide}
                   placeholder={t.agent.messagePiecesPlaceholder}
+                  erreur={erreursChamps.message}
                   value={messagePieces}
                   onChange={(e) => setMessagePieces(e.target.value)}
                   obligatoire

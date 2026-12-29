@@ -99,3 +99,12 @@ jobs:
 
       - name: Build de production
         run: npm run build
+
+              - name: Vérification des types
+        run: npx tsc --noEmit
+
+      - name: Tests unitaires
+        run: npm run test:run
+
+      - name: Build de production
+        run: npm run build

@@ -9,6 +9,7 @@
 import { useEffect, useState } from "react";
 import { t, libelle } from "../../i18n/index.js";
 import { api, ErreurApi } from "../../lib/apiClient.js";
+import { repartirErreurs, AUCUNE_ERREUR } from "../../lib/erreursFormulaire.js";
 import { useReferentielStore } from "../../stores/referentielStore.js";
 import { Card, EtatVide, SectionTitre } from "../../components/atoms/Card.js";
 import { EnteteAgent } from "../../components/layouts/EnteteAgent.js";
@@ -27,6 +28,9 @@ export function ArstmPage() {
   const [synthese, setSynthese] = useState<SyntheseArstm | null>(null);
   const [sessions, setSessions] = useState<Pagine<SessionFormation> | null>(null);
   const [erreur, setErreur] = useState("");
+  // Erreurs de validation du serveur rattachées à leur champ, partagées par
+  // les trois formulaires de l'écran (ouvrir, planifier, inscrire).
+  const [erreursChamps, setErreursChamps] = useState(AUCUNE_ERREUR.parChamp);
   const [action, setAction] = useState(false);
 
   const { certificats, charger: chargerReferentiels } = useReferentielStore();
@@ -72,15 +76,21 @@ export function ArstmPage() {
     charger().catch(() => setErreur(t.commun.erreurReseau));
   }, [chargerReferentiels]);
 
-  const gererErreur = (err: unknown) =>
+  const gererErreur = (err: unknown) => {
+    // Les erreurs de champ du serveur se posent sous leur champ ; le reste
+    // reste dans le bandeau, avec son code de règle comme auparavant.
+    const erreurs = repartirErreurs(err, t.commun.erreurReseau);
+    setErreursChamps(erreurs.parChamp);
     setErreur(
-      err instanceof ErreurApi
-        ? `${err.message}${err.regle ? ` (${err.regle})` : ""}`
-        : t.commun.erreurReseau,
+      erreurs.global && err instanceof ErreurApi && err.regle
+        ? `${erreurs.global} (${err.regle})`
+        : erreurs.global,
     );
+  };
 
   const ouvrirSession = async () => {
     setErreur("");
+    setErreursChamps(AUCUNE_ERREUR.parChamp);
     setAction(true);
     try {
       await api.post("/api/formations/sessions", nouvelleSession);
@@ -95,6 +105,7 @@ export function ArstmPage() {
 
   const planifier = async () => {
     setErreur("");
+    setErreursChamps(AUCUNE_ERREUR.parChamp);
     setAction(true);
     try {
       const { sessionId, ...donnees } = planification;
@@ -110,6 +121,7 @@ export function ArstmPage() {
 
   const inscrireEleve = async () => {
     setErreur("");
+    setErreursChamps(AUCUNE_ERREUR.parChamp);
     setAction(true);
     try {
       await api.post("/api/marins/eleves", eleve);
@@ -222,6 +234,7 @@ export function ArstmPage() {
 
             <SelectField
               label={t.arstm.module}
+              erreur={erreursChamps.certificateTypeId}
               value={nouvelleSession.certificateTypeId}
               onChange={(evenement) =>
                 setNouvelleSession((precedent) => ({
@@ -245,6 +258,7 @@ export function ArstmPage() {
                 label={t.arstm.capacite}
                 type="number"
                 min={1}
+                erreur={erreursChamps.capacity}
                 value={nouvelleSession.capacity}
                 onChange={(evenement) =>
                   setNouvelleSession((precedent) => ({
@@ -257,6 +271,7 @@ export function ArstmPage() {
                 label={t.arstm.quorum}
                 type="number"
                 min={1}
+                erreur={erreursChamps.minQuorum}
                 value={nouvelleSession.minQuorum}
                 onChange={(evenement) =>
                   setNouvelleSession((precedent) => ({
@@ -338,6 +353,7 @@ export function ArstmPage() {
                 <InputField
                   label={t.serviceMer.debut}
                   type="date"
+                  erreur={erreursChamps.startDate}
                   value={planification.startDate}
                   onChange={(evenement) =>
                     setPlanification((precedent) => ({
@@ -349,6 +365,7 @@ export function ArstmPage() {
                 <InputField
                   label={t.serviceMer.fin}
                   type="date"
+                  erreur={erreursChamps.endDate}
                   value={planification.endDate}
                   onChange={(evenement) =>
                     setPlanification((precedent) => ({
@@ -361,6 +378,7 @@ export function ArstmPage() {
 
               <InputField
                 label={t.formations.lieu}
+                erreur={erreursChamps.location}
                 value={planification.location}
                 onChange={(evenement) =>
                   setPlanification((precedent) => ({
@@ -371,6 +389,7 @@ export function ArstmPage() {
               />
               <InputField
                 label={t.formations.formateur}
+                erreur={erreursChamps.trainer}
                 value={planification.trainer}
                 onChange={(evenement) =>
                   setPlanification((precedent) => ({
@@ -403,6 +422,7 @@ export function ArstmPage() {
           <InputField
             label={t.auth.telephone}
             type="tel"
+            erreur={erreursChamps.phone}
             value={eleve.phone}
             onChange={(evenement) =>
               setEleve((precedent) => ({ ...precedent, phone: evenement.target.value }))
@@ -413,6 +433,7 @@ export function ArstmPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             <InputField
               label={t.inscription.prenom}
+              erreur={erreursChamps.firstName}
               value={eleve.firstName}
               onChange={(evenement) =>
                 setEleve((precedent) => ({ ...precedent, firstName: evenement.target.value }))
@@ -421,6 +442,7 @@ export function ArstmPage() {
             />
             <InputField
               label={t.inscription.nom}
+              erreur={erreursChamps.lastName}
               value={eleve.lastName}
               onChange={(evenement) =>
                 setEleve((precedent) => ({ ...precedent, lastName: evenement.target.value }))
@@ -430,6 +452,7 @@ export function ArstmPage() {
             <InputField
               label={t.inscription.dateNaissance}
               type="date"
+              erreur={erreursChamps.birthDate}
               value={eleve.birthDate}
               onChange={(evenement) =>
                 setEleve((precedent) => ({ ...precedent, birthDate: evenement.target.value }))
@@ -438,6 +461,7 @@ export function ArstmPage() {
             />
             <InputField
               label={t.inscription.lieuNaissance}
+              erreur={erreursChamps.birthPlace}
               value={eleve.birthPlace}
               onChange={(evenement) =>
                 setEleve((precedent) => ({ ...precedent, birthPlace: evenement.target.value }))
@@ -448,6 +472,7 @@ export function ArstmPage() {
 
           <InputField
             label={t.inscription.piece}
+            erreur={erreursChamps.idNumber}
             value={eleve.idNumber}
             onChange={(evenement) =>
               setEleve((precedent) => ({ ...precedent, idNumber: evenement.target.value }))
@@ -456,6 +481,7 @@ export function ArstmPage() {
           />
           <InputField
             label={t.agent.pieceVerifiee}
+            erreur={erreursChamps.identityCheck}
             value={eleve.identityCheck}
             onChange={(evenement) =>
               setEleve((precedent) => ({ ...precedent, identityCheck: evenement.target.value }))
