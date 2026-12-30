@@ -368,6 +368,41 @@ const principal = async () => {
     });
   }
 
+  // Document expiré réservé aux tests de bout en bout : jamais seedé en démo
+  // ni en production, il donne à la page publique de vérification un cas
+  // « non opposable » à contrôler, que le jeu de données nominal n'offre pas.
+    if (process.env.NODE_ENV === "test") {
+    // Code déterministe : les tests de bout en bout le vérifient directement,
+    // sans avoir à le lire sur un écran (le document nominal, lui, garde un
+    // code aléatoire).
+    const codeExpire = "EXPIRE001";
+    const documentExpire = await prisma.document.create({
+      data: {
+        marinId: kouassi.id,
+        certificateTypeId: certificats["MEDICAL"] as string,
+        number: "MED-2019-0001",
+        issueDate: jours(-900),
+        expiryDate: jours(-30), // expiré depuis 30 jours
+        issuedPlace: "Abidjan",
+        status: DOCUMENT_STATUS.VERIFIED,
+        verificationCode: codeExpire,
+        verifiedById: agentAbidjan.id,
+        verifiedAt: jours(-800),
+      },
+    });
+
+    await prisma.document.update({
+      where: { id: documentExpire.id },
+      data: {
+        qrToken: signQrPayload({
+          documentId: documentExpire.id,
+          code: codeExpire,
+          issuedAt: Date.now(),
+        }),
+      },
+    });
+  }
+
   // Embarquements : 470 jours vérifiés, 182 en attente (chiffres maquette)
   await prisma.embarkation.create({
     data: {
