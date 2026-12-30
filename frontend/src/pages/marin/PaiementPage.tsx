@@ -10,7 +10,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { t, libelle } from "../../i18n/index.js";
-import { api, ErreurApi } from "../../lib/apiClient.js";
+import { api } from "../../lib/apiClient.js";
+import { repartirErreurs, AUCUNE_ERREUR } from "../../lib/erreursFormulaire.js";
 import { useAuthStore } from "../../stores/authStore.js";
 import { Card } from "../../components/atoms/Card.js";
 import { Button } from "../../components/atoms/Button.js";
@@ -87,6 +88,8 @@ export function PaiementPage() {
   const [selection, setSelection] = useState("");
   const [numero, setNumero] = useState("");
   const [erreur, setErreur] = useState("");
+  // Erreurs de validation du serveur rattachées à leur champ
+  const [erreursChamps, setErreursChamps] = useState(AUCUNE_ERREUR.parChamp);
   const [succes, setSucces] = useState(false);
   const [envoi, setEnvoi] = useState(false);
 
@@ -124,6 +127,7 @@ export function PaiementPage() {
 
   async function payer() {
     setErreur("");
+    setErreursChamps(AUCUNE_ERREUR.parChamp);
     setEnvoi(true);
     try {
       await api.post(`/api/demandes/me/${id}/paiement`, {
@@ -133,7 +137,11 @@ export function PaiementPage() {
       });
       setSucces(true);
     } catch (err) {
-      setErreur(err instanceof ErreurApi ? err.message : t.commun.erreurReseau);
+      // Une erreur de validation du numéro se pose sous le champ ; le reste
+      // (règle métier, réseau) reste dans le bandeau global.
+      const erreurs = repartirErreurs(err, t.commun.erreurReseau);
+      setErreursChamps(erreurs.parChamp);
+      setErreur(erreurs.global);
     } finally {
       setEnvoi(false);
     }
@@ -245,13 +253,14 @@ export function PaiementPage() {
               {t.paiement.numeroOperateur} {libelle(t.paiement.operateur, selection)}
             </label>
 
-            <div className="mt-1.5 flex items-center gap-2 rounded-xl bg-fond px-3.5 py-3">
+            <div className={`mt-1.5 flex items-center gap-2 rounded-xl bg-fond px-3.5 py-3 ${erreursChamps.telephonePayeur ? "border border-erreur" : ""}`}>
               <Icone nom="mobile" taille={16} className="shrink-0 text-ardoise" />
               <input
                 id="champ-numero-paiement"
                 type="tel"
                 inputMode="tel"
                 value={numero}
+                aria-invalid={Boolean(erreursChamps.telephonePayeur)}
                 onChange={function (evenement) {
                   setNumero(evenement.target.value);
                 }}
@@ -259,7 +268,12 @@ export function PaiementPage() {
               />
             </div>
 
-            <p className="mt-1.5 text-[11px] text-ardoise">{formaterTelephone(numero)}</p>
+            {/* Erreur de validation du numéro renvoyée par le serveur */}
+            {erreursChamps.telephonePayeur ? (
+              <p className="mt-1 text-xs font-medium text-erreur">{erreursChamps.telephonePayeur}</p>
+            ) : (
+              <p className="mt-1.5 text-[11px] text-ardoise">{formaterTelephone(numero)}</p>
+            )}
           </Card>
         )}
 
