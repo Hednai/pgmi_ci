@@ -84,7 +84,7 @@ export const MarinLayout = () => {
           reste à portée du pouce. Les onglets viennent de la même source
           que la barre basse : un onglet ajouté apparaît aux deux endroits. */}
       <header className="hidden border-b border-bordure bg-white lg:block">
-        <div className="mx-auto flex max-w-5xl items-center gap-6 px-4 py-3">
+        <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 py-3">
           <div className="flex shrink-0 items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-navy text-white">
               <Icone nom="verifications" taille={20} />
@@ -129,7 +129,7 @@ export const MarinLayout = () => {
       {/* Le remplissage horizontal reste à px-4 : EnteteEcran s'appuie dessus
           avec -mx-4 pour afficher son dégradé bord à bord. Seules la largeur
           maximale et la marge basse changent sur grand écran. */}
-      <main className="mx-auto max-w-2xl px-4 pb-28 pt-4 lg:max-w-5xl lg:pb-10">
+      <main className="mx-auto max-w-2xl px-4 pb-28 pt-4 lg:max-w-7xl lg:pb-10">
         <Outlet />
       </main>
 
