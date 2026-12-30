@@ -122,7 +122,7 @@ export function DemandesAgentPage() {
               <tbody className="divide-y divide-bordure">
                 {resultat.items.map(function afficherLigne(demande) {
                   return (
-                    <tr key={demande.id} onClick={function () { setSelection(demande); setMotif(""); setMotifRejet(""); }}
+                    <tr key={demande.id} onClick={function () { setSelection(demande); setMotif(""); setMotifRejet(""); setErreur(""); setErreursChamps(AUCUNE_ERREUR.parChamp); }}
                       className="cursor-pointer transition-colors hover:bg-fond">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2.5">
