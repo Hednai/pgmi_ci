@@ -1,18 +1,18 @@
 # ============================================
-# .github/workflows/ci.yml
-# Pipeline CI : types, lint, tests et build pour le frontend et le backend.
+# .github/workflows/e2e.yml
+# Tests de bout en bout : vrai backend + PostgreSQL jetable + aperçu frontend.
 #
-# Déclenché sur chaque poussée vers main ou dev, et sur chaque pull request
-# vers ces branches. Les exécutions en cours sont annulées si une nouvelle
-# poussée arrive sur la même branche.
+# Volontairement séparé de ci.yml et déclenché seulement sur les pull requests
+# vers main (et à la demande), pas sur chaque poussée : la chaîne complète est
+# plus lourde. Elle garde la mise en production sûre sans ralentir le travail
+# quotidien sur dev.
 # ============================================
-name: CI
+name: E2E
 
 on:
-  push:
-    branches: [main, dev]
   pull_request:
-    branches: [main, dev]
+    branches: [main]
+  workflow_dispatch:
 
 # Annule les exécutions précédentes encore en cours sur la même branche
 concurrency:
@@ -24,13 +24,31 @@ permissions:
   contents: read
 
 jobs:
-  # ---- Backend : types, tests unitaires, build ----
-  backend:
-    name: Backend
+  e2e:
+    name: Bout en bout
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
+
+    # Base jetable montée pour la durée du job. Les identifiants sont ceux d'un
+    # conteneur éphémère, jamais ceux d'une vraie base.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pgmi_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      # Lue par playwright.config.ts, qui la transmet au backend de test.
+      DATABASE_URL_E2E: postgresql://postgres:postgres@127.0.0.1:5432/pgmi_e2e
+
     steps:
       - uses: actions/checkout@v4
 
@@ -38,73 +56,41 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: backend/package-lock.json
 
-      - name: Installation des dépendances
+      # Dépendances des trois espaces : backend (API de test), frontend
+      # (aperçu servi), e2e (Playwright). Chacun a son propre verrou.
+      - name: Dépendances backend
         run: npm ci
+        working-directory: backend
 
-      # Le client Prisma est généré avant la compilation : sans lui, les
-      # types du schéma n'existent pas et tsc échoue.
       - name: Génération du client Prisma
         run: npx prisma generate
+        working-directory: backend
 
-      - name: Vérification des types
-        run: npx tsc --noEmit
-
-      - name: Tests unitaires
-        run: npm test
-
-      # Le manuel des habilitations est généré depuis la matrice. S'il n'est
-      # plus à jour, c'est que la matrice a changé sans que le document
-      # publié suive : la chaîne le signale au lieu de laisser diverger.
-      - name: Manuel des habilitations à jour
-        run: |
-          npm run manuel:habilitations
-          git diff --exit-code ../MANUEL_HABILITATIONS.md
-
-      - name: Build de production
-        run: npm run build
-
-      # Signale les vulnérabilités connues sans bloquer la chaîne sur un
-      # avertissement de dépendance transitive.
-      - name: Audit de sécurité
-        run: npm audit --audit-level=high
-        continue-on-error: true
-
-  # ---- Frontend : types, build de production ----
-  frontend:
-    name: Frontend
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Installation de Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Installation des dépendances
+      - name: Dépendances frontend
         run: npm ci
+        working-directory: frontend
 
-      # Appel direct au compilateur : la vérification ne dépend pas du contenu
-      # du script lint, qui peut changer sans que la chaîne le signale.
-      - name: Vérification des types
-        run: npx tsc --noEmit
+      - name: Dépendances e2e
+        run: npm ci
+        working-directory: e2e
 
-      - name: Build de production
-        run: npm run build
+      # Un seul navigateur suffit : les projets chromium et mobile (Pixel 5)
+      # utilisent tous deux le moteur Chromium.
+      - name: Installation du navigateur Playwright
+        run: npx playwright install --with-deps chromium
+        working-directory: e2e
 
-              - name: Vérification des types
-        run: npx tsc --noEmit
+      # Playwright démarre lui-même le backend (génération, push, seed, API) et
+      # l'aperçu du frontend, puis joue les parcours contre la base du service.
+      - name: Tests de bout en bout
+        run: npm test
+        working-directory: e2e
 
-      - name: Tests unitaires
-        run: npm run test:run
-
-      - name: Build de production
-        run: npm run build
+      - name: Conserver le rapport en cas d'échec
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-e2e
+          path: e2e/playwright-report/
+          retention-days: 7
